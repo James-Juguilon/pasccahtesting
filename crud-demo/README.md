@@ -1,19 +1,21 @@
-# PASCCAH CRUD demo
+# PASCCAH archive content management
 
-This standalone demo lets you add, view, edit, and delete artifact records. It does not change the existing static archive pages or 3D viewers.
+The connected manager is [`../admin.html`](../admin.html). It supports CRUD for artifacts and cultural values and shares updates across archive and viewer pages through [`../api.php`](../api.php). Records are stored on the PHP server in `storage/archive-records.json`; the first API request seeds the data from `content-seed.json`. The storage file is ignored by Git so normal code updates do not overwrite collection edits.
 
-## Run locally with XAMPP
+Admins upload GLB 2.0 model files directly from the item form; there is no separate model selector. The uploaded model is automatically assigned to that item when the form is saved. Uploads are stored in `uploads/models/` and ignored by Git. Each upload is limited to 100 MB. After uploading, admins can add up to 20 hotspots per item, enter each hotspot's title and information, and place it by clicking the model preview. Viewer content can also be added as an introduction and up to 20 editable heading-and-text sections. Existing hotspots embedded in older viewer pages remain alongside dashboard-managed hotspots.
 
-1. Copy the `crud-demo` folder into your web server's document root (for example, `C:\xampp\htdocs\crud-demo`).
-2. Start Apache and MySQL in the XAMPP Control Panel.
-3. Open phpMyAdmin, select **Import**, and import `database.sql`. It creates the `pasccah_demo` database, an `artifacts` table, and one sample Solibao record.
-4. Open `http://localhost/crud-demo/` in your browser.
+## Run on your computer
 
-The demo expects PHP's PDO MySQL extension. Its defaults (`root` with an empty password) are for a typical local XAMPP setup only. Set the `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` environment variables in other environments. Do not expose this demo publicly without adding authentication and production database credentials.
+From the project root, start PHP's built-in development server:
 
-## How CRUD maps to the page
+```powershell
+php -d upload_max_filesize=100M -d post_max_size=105M -S 0.0.0.0:8765
+```
 
-- **Create:** Submit the “Add an artifact” form.
-- **Read:** The table lists records loaded from MySQL.
-- **Update:** Select **Edit**, change the form, and save.
-- **Delete:** Select **Delete** and confirm.
+Open `http://127.0.0.1:8765/admin.html` on the computer. Keep this server running while using the site. Dashboard deletions can be undone with the **Undo delete** button, and archive/viewer pages refresh from the shared API every few seconds.
+
+## Test on a phone
+
+Connect the phone to the same Wi-Fi network as the computer, find the computer's local IPv4 address with `ipconfig`, then open `http://<computer-ip>:8765/admin.html` on the phone. Use that same address for the archive pages. If Windows Firewall prompts, allow PHP on the **private network**. Do not use `localhost` on the phone; that points to the phone itself.
+
+This PHP installation has no PDO SQL drivers, so this local test uses a locked server-side JSON file rather than MySQL. Keep the dev server on a trusted network; it has no authentication and is not suitable for public production hosting. The earlier PHP/MySQL CRUD files remain a standalone prototype and are not used by this dashboard.

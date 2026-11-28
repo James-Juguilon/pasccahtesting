@@ -94,6 +94,20 @@ body {
   margin-bottom: 1.2rem;
 }
 
+.viewer-content-section {
+  margin: 1.4rem 0;
+}
+
+.viewer-content-section h2 {
+  margin-bottom: 0.45rem;
+  color: var(--text-main);
+  font-size: 1.05rem;
+}
+
+.viewer-content-section p {
+  margin-bottom: 0;
+}
+
 .viewer-container {
   position: relative;
   flex: 1;
