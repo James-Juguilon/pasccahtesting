@@ -14,8 +14,18 @@ php -d upload_max_filesize=100M -d post_max_size=105M -S 0.0.0.0:8765
 
 Open `http://127.0.0.1:8765/admin.html` on the computer. Keep this server running while using the site. Dashboard deletions can be undone with the **Undo delete** button, and archive/viewer pages refresh from the shared API every few seconds.
 
+## View the public site
+
+The public pages use the same PHP server and API as the dashboard; do not open them with VS Code Live Server.
+
+- Open the public Abra archive at `http://127.0.0.1:8765/Archives/abra-archive.html` (replace `abra` with `apayao`, `benguet`, `ifugao`, `kalinga`, or `mountain-province` for another province).
+- To browse all provinces, open `http://127.0.0.1:8765/Map/map.html`.
+- Choose the **Artifacts** or **Values** tab, then select an item to open its viewer page. The viewer shows its 3D model, hotspots, and any admin-managed viewer content.
+
+On a phone, use the computer's IP address in place of `127.0.0.1`, for example `http://<computer-ip>:8765/Archives/abra-archive.html`, then tap an item to view it. Touch-based model controls should work; augmented-reality features depend on the phone, browser, and security context.
+
 ## Test on a phone
 
-Connect the phone to the same Wi-Fi network as the computer, find the computer's local IPv4 address with `ipconfig`, then open `http://<computer-ip>:8765/admin.html` on the phone. Use that same address for the archive pages. If Windows Firewall prompts, allow PHP on the **private network**. Do not use `localhost` on the phone; that points to the phone itself.
+Connect the phone to the same Wi-Fi network as the computer, find the computer's local IPv4 address with `ipconfig`, then open `http://<computer-ip>:8765/admin.html` on the phone to manage content. Use the same address for the public archive or map links above. If Windows Firewall prompts, allow PHP on the **private network**. Do not use `localhost` on the phone; that points to the phone itself.
 
 This PHP installation has no PDO SQL drivers, so this local test uses a locked server-side JSON file rather than MySQL. Keep the dev server on a trusted network; it has no authentication and is not suitable for public production hosting. The earlier PHP/MySQL CRUD files remain a standalone prototype and are not used by this dashboard.
