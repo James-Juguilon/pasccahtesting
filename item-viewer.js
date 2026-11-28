@@ -10,7 +10,6 @@ function renderRecord(record) {
     document.title = 'Archive item not found | PASCCAH';
     document.getElementById('item-name').textContent = 'Archive item not found';
     document.getElementById('item-description').textContent = 'This record may have been removed from the archive.';
-    document.getElementById('viewer-description').hidden = true;
     viewerSectionsContainer.replaceChildren();
     viewerSectionsContainer.hidden = true;
     window.PasccahContent.renderHotspots(modelViewer, []);
@@ -24,9 +23,6 @@ function renderRecord(record) {
   document.getElementById('item-name').textContent = record.name;
   document.getElementById('item-subtitle').textContent = `${record.subtitle} · ${record.province} · ${record.category}`;
   document.getElementById('item-description').textContent = record.description;
-  const viewerDescription = document.getElementById('viewer-description');
-  viewerDescription.textContent = record.viewerDescription || '';
-  viewerDescription.hidden = !record.viewerDescription;
   window.PasccahContent.renderViewerSections(viewerSectionsContainer, record.viewerSections || []);
   document.getElementById('back-link').href = `Archives/${record.province.toLowerCase().replaceAll(' ', '-')}-archive.html`;
   document.getElementById('back-link').textContent = `← Back to ${record.province} archive`;

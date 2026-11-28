@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/admin/auth.php';
+
 function respond(int $status, array $payload): never
 {
     http_response_code($status);
@@ -19,6 +21,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     failUpload('Upload a model using a POST request.', 405);
 }
+
+requireSameOriginApi();
+requireAdminApi();
 
 const MAX_MODEL_SIZE = 104857600;
 $upload = $_FILES['model'] ?? null;

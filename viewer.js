@@ -41,13 +41,8 @@ async function refreshViewerContent() {
       (node) => node.nodeType === Node.ELEMENT_NODE && node.matches('.viewer-instructions'),
     );
     const viewerSections = record.viewerSections || [];
-    if (record.viewerDescription || viewerSections.length > 0) {
+    if (viewerSections.length > 0) {
       const viewerContent = originalInstructions ? [originalInstructions.cloneNode(true), summary] : [summary];
-      if (record.viewerDescription) {
-        const viewerDescription = document.createElement('p');
-        viewerDescription.textContent = record.viewerDescription;
-        viewerContent.push(viewerDescription);
-      }
       const sectionsContainer = document.createElement('div');
       sectionsContainer.className = 'viewer-sections';
       window.PasccahContent.renderViewerSections(sectionsContainer, viewerSections);

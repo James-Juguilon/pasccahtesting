@@ -46,9 +46,19 @@
       cache: 'no-store',
       body: formData,
     });
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error(response.ok
+        ? 'The model upload returned an invalid server response.'
+        : `Model upload failed (${response.status}). Check the PHP upload limits and server output.`);
+    }
     if (!response.ok) {
       throw new Error(result.error || `Model upload failed (${response.status}).`);
+    }
+    if (typeof result.path !== 'string') {
+      throw new Error('The model upload response did not include a file path.');
     }
     return result;
   }
@@ -107,7 +117,8 @@
     const result = await request('GET');
     const availableModels = Array.isArray(result.models) ? result.models : models;
     const legacyData = result.legacyImportAllowed ? localStorage.getItem(legacyStorageKey) : null;
-    if (legacyData !== null) {
+    const isAdminDashboard = window.location.pathname.replace(/\/+$/, '').startsWith('/admin');
+    if (isAdminDashboard && legacyData !== null) {
       const records = JSON.parse(legacyData);
       if (!Array.isArray(records)) {
         throw new Error('Legacy archive data is invalid and could not be migrated.');

@@ -108,6 +108,14 @@ function renderHotspotMarkers() {
   });
 }
 
+function modelPreviewReadyMessage() {
+  const hasUnplacedHotspots = hotspots.some((hotspot) =>
+    !Array.isArray(hotspot.position) || !Array.isArray(hotspot.normal));
+  return hasUnplacedHotspots
+    ? 'Model preview ready. Place every hotspot on this model before saving.'
+    : 'Model preview ready. Add or review hotspots on the model.';
+}
+
 function updateHotspotEditor() {
   const activeHotspot = activeHotspotIndex === null ? null : hotspots[activeHotspotIndex];
   addHotspotButton.disabled = !modelPathInput.value || hotspots.length >= 20;
@@ -155,16 +163,20 @@ function updateHotspotPreview() {
     hotspotPreview.removeAttribute('src');
     hotspotStatus.textContent = 'Upload a 3D model to add hotspots.';
   } else {
-    const source = modelPath.split('/').map(encodeURIComponent).join('/');
+    const source = `/${modelPath.split('/').map(encodeURIComponent).join('/')}`;
     if (hotspotPreview.getAttribute('src') !== source) {
+      hotspotStatus.textContent = 'Loading 3D model preview…';
       hotspotPreview.src = source;
-      hotspotStatus.textContent = hotspots.length
-        ? 'Model changed. Check and reposition any hotspots that need it.'
-        : 'Model preview ready. Add a hotspot and place it on the model.';
+    } else {
+      hotspotStatus.textContent = modelPreviewReadyMessage();
     }
   }
   updateHotspotEditor();
 }
+
+hotspotPreview.addEventListener('load', () => {
+  hotspotStatus.textContent = modelPreviewReadyMessage();
+});
 
 addHotspotButton.addEventListener('click', () => {
   if (!modelPathInput.value || hotspots.length >= 20) return;
@@ -324,7 +336,6 @@ function beginEdit(record) {
   document.getElementById('province').value = record.province;
   document.getElementById('category').value = record.category;
   document.getElementById('description').value = record.description;
-  document.getElementById('viewer-description').value = record.viewerDescription || '';
   modelPathInput.value = record.modelPath || '';
   updateModelPathStatus();
   viewerSections = (record.viewerSections || []).map((section) => ({ ...section }));
@@ -368,7 +379,6 @@ form.addEventListener('submit', async (event) => {
     province: String(formData.get('province')),
     category: String(formData.get('category')),
     description: String(formData.get('description')).trim(),
-    viewerDescription: String(formData.get('viewerDescription')).trim(),
     modelPath: String(formData.get('modelPath')),
     viewerSections: viewerSections.map((section) => ({
       title: section.title.trim(),
@@ -427,14 +437,25 @@ uploadModelButton.addEventListener('click', async () => {
 
   uploadModelButton.disabled = true;
   try {
+    const replacingModel = Boolean(modelPathInput.value);
     const uploaded = await window.PasccahContent.uploadModel(file);
     await refreshRecords(false);
+    if (replacingModel && uploaded.path !== modelPathInput.value) {
+      hotspots = hotspots.map((hotspot) => ({
+        ...hotspot,
+        position: null,
+        normal: null,
+      }));
+      activeHotspotIndex = hotspots.length ? 0 : null;
+    }
     modelPathInput.value = uploaded.path;
     updateModelPathStatus();
     placingHotspotIndex = null;
     updateHotspotPreview();
     modelFileInput.value = '';
-    showFeedback(`${file.name} uploaded. Save the item to connect it to this record.`);
+    showFeedback(replacingModel
+      ? `${file.name} uploaded. Save changes to replace this item's model. Re-place its hotspots first.`
+      : `${file.name} uploaded. Save the item to attach the model.`);
   } catch (error) {
     showFeedback(error instanceof Error ? error.message : 'Unable to upload this model.', true);
   } finally {

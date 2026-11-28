@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/admin/auth.php';
+
 final class ApiException extends RuntimeException
 {
     public function __construct(string $message, public readonly int $status)
@@ -115,7 +117,6 @@ function normalizeRecord(array $record, array $seedById, array $models): array
     $province = $record['province'] ?? null;
     $category = $record['category'] ?? null;
     $description = $record['description'] ?? null;
-    $viewerDescription = $record['viewerDescription'] ?? '';
     $modelPath = $record['modelPath'] ?? '';
     $viewerSections = $record['viewerSections'] ?? [];
     $hotspots = $record['hotspots'] ?? [];
@@ -133,9 +134,6 @@ function normalizeRecord(array $record, array $seedById, array $models): array
     }
     if (!in_array($category, ['Artifact', 'Value'], true)) {
         throw new ApiException('Choose Artifact or Value as the category.', 400);
-    }
-    if (!is_string($viewerDescription) || characterLength($viewerDescription) > 4000) {
-        throw new ApiException('Viewer content must be 4,000 characters or fewer.', 400);
     }
     if (!is_array($viewerSections) || !array_is_list($viewerSections) || count($viewerSections) > 20) {
         throw new ApiException('An item can have up to 20 viewer content sections.', 400);
@@ -201,7 +199,6 @@ function normalizeRecord(array $record, array $seedById, array $models): array
         'province' => $province,
         'category' => $category,
         'description' => trim($description),
-        'viewerDescription' => trim($viewerDescription),
         'viewerSections' => $normalizedViewerSections,
         'detailUrl' => $seedById[$id]['detailUrl'] ?? 'item-viewer.html?id=' . rawurlencode($id),
         'modelPath' => $modelPath,
@@ -259,6 +256,9 @@ try {
         fclose($handle);
         respond(200, $response);
     }
+
+    requireSameOriginApi();
+    requireAdminApi();
 
     $body = readRequestBody();
 

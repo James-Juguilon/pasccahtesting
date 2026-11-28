@@ -9,10 +9,12 @@ Admins upload GLB 2.0 model files directly from the item form; there is no separ
 From the project root, start PHP's built-in development server:
 
 ```powershell
-php -d upload_max_filesize=100M -d post_max_size=105M -S 0.0.0.0:8765
+$env:PASCCAH_ADMIN_USERNAME = "your-admin-username"
+$env:PASCCAH_ADMIN_PASSWORD = "use-a-long-unique-password"
+php -d upload_max_filesize=110M -d post_max_size=110M -S 127.0.0.1:8000
 ```
 
-Open `http://127.0.0.1:8765/admin.html` on the computer. Keep this server running while using the site. Dashboard deletions can be undone with the **Undo delete** button, and archive/viewer pages refresh from the shared API every few seconds.
+Keep this PowerShell window open, then open `http://127.0.0.1:8000/admin/` and log in with the credentials you set above. If another PHP server is already using port 8000, stop it with Ctrl+C in its terminal or choose another port. Do not use VS Code Live Server; it does not run the PHP login or API. Dashboard deletions can be undone with the **Undo delete** button, and archive/viewer pages refresh from the shared API every few seconds.
 
 ## View the public site
 
@@ -26,6 +28,6 @@ On a phone, use the computer's IP address in place of `127.0.0.1`, for example `
 
 ## Test on a phone
 
-Connect the phone to the same Wi-Fi network as the computer, find the computer's local IPv4 address with `ipconfig`, then open `http://<computer-ip>:8765/admin.html` on the phone to manage content. Use the same address for the public archive or map links above. If Windows Firewall prompts, allow PHP on the **private network**. Do not use `localhost` on the phone; that points to the phone itself.
+Connect the phone to the same Wi-Fi network as the computer, find the computer's local IPv4 address with `ipconfig`, then start PHP bound to `0.0.0.0` on port 8000 and open `http://<computer-ip>:8000/admin/` on the phone to manage content. Log in with the configured credentials. Use the same address for the public archive or map links above. If Windows Firewall prompts, allow PHP on the **private network**. Do not use `localhost` on the phone; that points to the phone itself.
 
-This PHP installation has no PDO SQL drivers, so this local test uses a locked server-side JSON file rather than MySQL. Keep the dev server on a trusted network; it has no authentication and is not suitable for public production hosting. The earlier PHP/MySQL CRUD files remain a standalone prototype and are not used by this dashboard.
+This PHP installation has no PDO SQL drivers, so this local test uses a locked server-side JSON file rather than MySQL. Admin pages, API writes, and model uploads require the configured login. Keep the dev server on a trusted network; this local file-based setup is not intended for public production hosting or a static Vercel deployment. The earlier PHP/MySQL CRUD files remain a standalone prototype and are not used by this dashboard.
