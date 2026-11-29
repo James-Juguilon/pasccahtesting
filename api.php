@@ -20,48 +20,6 @@ function respond(int $status, array $payload): never
     exit;
 }
 
-function writeDatabase($handle, array $database): void
-{
-    $encoded = json_encode($database, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    rewind($handle);
-    if (!ftruncate($handle, 0) || fwrite($handle, $encoded) === false || !fflush($handle)) {
-        throw new RuntimeException('Unable to persist archive records.');
-    }
-}
-
-function readDatabase($handle): array
-{
-    rewind($handle);
-    $contents = stream_get_contents($handle);
-    if ($contents === false) {
-        throw new RuntimeException('Unable to read archive records.');
-    }
-
-    if ($contents === '') {
-        $seed = json_decode(
-            file_get_contents(__DIR__ . '/content-seed.json'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR,
-        );
-        $database = ['records' => $seed, 'legacyImportAllowed' => true, 'undoRecord' => null];
-        writeDatabase($handle, $database);
-        return $database;
-    }
-
-    $database = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
-    if (!is_array($database)
-        || !isset($database['records'])
-        || !is_array($database['records'])
-        || !isset($database['legacyImportAllowed'])
-        || !is_bool($database['legacyImportAllowed'])
-        || (!array_key_exists('undoRecord', $database) && $database['legacyImportAllowed'])
-        || (isset($database['undoRecord']) && !is_array($database['undoRecord']))) {
-        throw new RuntimeException('The saved archive data has an invalid format.');
-    }
-    return $database;
-}
-
 function readRequestBody(): array
 {
     $rawBody = file_get_contents('php://input');
@@ -206,54 +164,45 @@ function normalizeRecord(array $record, array $seedById, array $models): array
     ];
 }
 
-$seedRecords = json_decode(
-    file_get_contents(__DIR__ . '/content-seed.json'),
-    true,
-    512,
-    JSON_THROW_ON_ERROR,
-);
-$seedById = [];
-foreach ($seedRecords as $seedRecord) {
-    $seedById[$seedRecord['id']] = $seedRecord;
-}
-$modelDirectory = __DIR__ . '/uploads/models';
-$uploadedModelPaths = [];
-foreach (glob($modelDirectory . '/*.glb') ?: [] as $modelFile) {
-    if (is_file($modelFile)) {
-        $uploadedModelPaths[] = 'uploads/models/' . basename($modelFile);
-    }
-}
-$modelPaths = array_values(array_unique([
-    ...array_column($seedRecords, 'modelPath'),
-    ...$uploadedModelPaths,
-]));
-$storageDirectory = __DIR__ . '/storage';
-if (!is_dir($storageDirectory) && !mkdir($storageDirectory, 0775, true) && !is_dir($storageDirectory)) {
-    respond(500, ['error' => 'Unable to create the archive storage directory.']);
-}
-
-$handle = fopen($storageDirectory . '/archive-records.json', 'c+');
-if ($handle === false) {
-    respond(500, ['error' => 'Unable to open the archive storage file.']);
-}
-if (!flock($handle, LOCK_EX)) {
-    fclose($handle);
-    respond(500, ['error' => 'Unable to lock the archive storage file.']);
-}
-
 try {
-    $database = readDatabase($handle);
+    require_once __DIR__ . '/archive-database.php';
+    $pdo = require __DIR__ . '/db.php';
+    $seedContents = file_get_contents(__DIR__ . '/content-seed.json');
+    if ($seedContents === false) {
+        throw new RuntimeException('Unable to read the archive seed data.');
+    }
+    $seedRecords = json_decode($seedContents, true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($seedRecords) || !array_is_list($seedRecords)) {
+        throw new RuntimeException('The archive seed data has an invalid format.');
+    }
+    $seedById = [];
+    foreach ($seedRecords as $seedRecord) {
+        $seedById[$seedRecord['id']] = $seedRecord;
+    }
+    $modelDirectory = __DIR__ . '/uploads/models';
+    $uploadedModelPaths = [];
+    foreach (glob($modelDirectory . '/*.glb') ?: [] as $modelFile) {
+        if (is_file($modelFile)) {
+            $uploadedModelPaths[] = 'uploads/models/' . basename($modelFile);
+        }
+    }
+    $modelPaths = array_values(array_unique([
+        ...array_column($seedRecords, 'modelPath'),
+        ...$uploadedModelPaths,
+    ]));
+    archiveInitialize($pdo, $seedRecords, $seedById, $modelPaths, 'normalizeRecord');
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($method === 'GET') {
+        $state = archiveReadState($pdo);
         $response = [
-            'records' => $database['records'],
-            'legacyImportAllowed' => $database['legacyImportAllowed'],
-            'undoRecord' => $database['undoRecord'] ?? null,
+            'records' => archiveLoadRecords($pdo),
+            'legacyImportAllowed' => (bool) $state['legacy_import_allowed'],
+            'undoRecord' => $state['undo_record'] === null
+                ? null
+                : json_decode($state['undo_record'], true, 512, JSON_THROW_ON_ERROR),
             'models' => $modelPaths,
         ];
-        flock($handle, LOCK_UN);
-        fclose($handle);
         respond(200, $response);
     }
 
@@ -263,20 +212,26 @@ try {
     $body = readRequestBody();
 
     if ($method === 'POST' && ($body['action'] ?? '') === 'undo') {
-        $undoRecord = $database['undoRecord'] ?? null;
+        $pdo->beginTransaction();
+        $state = archiveReadState($pdo, true);
+        $undoRecord = $state['undo_record'] === null
+            ? null
+            : json_decode($state['undo_record'], true, 512, JSON_THROW_ON_ERROR);
         if (!is_array($undoRecord)) {
             throw new ApiException('There is no recent deletion to undo.', 409);
         }
-        if (in_array($undoRecord['id'], array_column($database['records'], 'id'), true)) {
+        $exists = $pdo->prepare('SELECT 1 FROM archive_items WHERE id = ?');
+        $exists->execute([$undoRecord['id']]);
+        if ($exists->fetchColumn() !== false) {
             throw new ApiException('That item already exists in the archive and cannot be restored.', 409);
         }
-        $database['records'][] = $undoRecord;
-        $database['undoRecord'] = null;
-        $database['legacyImportAllowed'] = false;
-        writeDatabase($handle, $database);
+        archiveInsertRecord($pdo, $undoRecord);
+        archiveWriteState($pdo, true, false, null);
+        $pdo->commit();
         $response = ['record' => $undoRecord];
     } elseif ($method === 'POST' && in_array($body['action'] ?? '', ['migrate', 'migration-complete'], true)) {
-        if (!$database['legacyImportAllowed']) {
+        $state = archiveReadState($pdo);
+        if (!(bool) $state['legacy_import_allowed']) {
             throw new ApiException('Legacy browser data has already been migrated.', 409);
         }
         if (($body['action'] ?? '') === 'migrate') {
@@ -284,73 +239,116 @@ try {
             if (!is_array($legacyRecords) || count($legacyRecords) > 500) {
                 throw new ApiException('Legacy archive data must be a list of at most 500 records.', 400);
             }
-            $database['records'] = array_map(
+            $normalizedRecords = array_map(
                 static fn ($record): array => is_array($record)
                     ? normalizeRecord($record, $seedById, $modelPaths)
                     : throw new ApiException('A legacy archive record is invalid.', 400),
                 $legacyRecords,
             );
-            $legacyIds = array_column($database['records'], 'id');
+            $legacyIds = array_column($normalizedRecords, 'id');
+            if (count(array_unique($legacyIds)) !== count($legacyIds)) {
+                throw new ApiException('Legacy archive data contains duplicate item IDs.', 400);
+            }
             $removedSeedRecords = array_values(array_filter(
                 $seedRecords,
                 static fn (array $record): bool => !in_array($record['id'], $legacyIds, true),
             ));
-            $database['undoRecord'] = count($removedSeedRecords) === 1 ? $removedSeedRecords[0] : null;
+            $undoRecord = count($removedSeedRecords) === 1 ? $removedSeedRecords[0] : null;
+        } else {
+            $normalizedRecords = null;
+            $undoRecord = $state['undo_record'] === null
+                ? null
+                : json_decode($state['undo_record'], true, 512, JSON_THROW_ON_ERROR);
         }
-        $database['legacyImportAllowed'] = false;
-        writeDatabase($handle, $database);
+
+        $pdo->beginTransaction();
+        $state = archiveReadState($pdo, true);
+        if (!(bool) $state['legacy_import_allowed']) {
+            throw new ApiException('Legacy browser data has already been migrated.', 409);
+        }
+        if ($normalizedRecords !== null) {
+            $pdo->exec('DELETE FROM archive_items');
+            foreach ($normalizedRecords as $record) {
+                archiveInsertRecord($pdo, $record);
+            }
+        }
+        archiveWriteState(
+            $pdo,
+            true,
+            false,
+            $undoRecord === null ? null : json_encode(
+                $undoRecord,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+            ),
+        );
+        $pdo->commit();
         $response = [
-            'records' => $database['records'],
-            'undoRecord' => $database['undoRecord'],
+            'records' => archiveLoadRecords($pdo),
+            'undoRecord' => $undoRecord,
             'models' => $modelPaths,
         ];
     } elseif ($method === 'POST' || $method === 'PUT') {
         $record = normalizeRecord($body, $seedById, $modelPaths);
-        $index = array_search($record['id'], array_column($database['records'], 'id'), true);
-
+        $pdo->beginTransaction();
+        $state = archiveReadState($pdo, true);
+        $exists = $pdo->prepare('SELECT 1 FROM archive_items WHERE id = ? FOR UPDATE');
+        $exists->execute([$record['id']]);
+        $recordExists = $exists->fetchColumn() !== false;
         if ($method === 'POST') {
-            if ($index !== false) {
+            if ($recordExists) {
                 throw new ApiException('An archive item with this ID already exists.', 409);
             }
-            $database['records'][] = $record;
+            archiveInsertRecord($pdo, $record);
         } else {
-            if ($index === false) {
+            if (!$recordExists) {
                 throw new ApiException('Archive item not found.', 404);
             }
-            $database['records'][$index] = $record;
+            archiveUpdateRecord($pdo, $record);
         }
-        $database['legacyImportAllowed'] = false;
-        writeDatabase($handle, $database);
+        archiveWriteState($pdo, true, false, $state['undo_record']);
+        $pdo->commit();
         $response = ['record' => $record];
     } elseif ($method === 'DELETE') {
         $id = $body['id'] ?? null;
         if (!is_string($id)) {
             throw new ApiException('A valid item ID is required.', 400);
         }
-        $index = array_search($id, array_column($database['records'], 'id'), true);
-        if ($index === false) {
+        $pdo->beginTransaction();
+        archiveReadState($pdo, true);
+        $records = archiveLoadRecords($pdo);
+        $deletedRecord = null;
+        foreach ($records as $record) {
+            if ($record['id'] === $id) {
+                $deletedRecord = $record;
+                break;
+            }
+        }
+        if ($deletedRecord === null) {
             throw new ApiException('Archive item not found.', 404);
         }
-        $deletedRecord = $database['records'][$index];
-        array_splice($database['records'], $index, 1);
-        $database['undoRecord'] = $deletedRecord;
-        $database['legacyImportAllowed'] = false;
-        writeDatabase($handle, $database);
+        $pdo->prepare('DELETE FROM archive_items WHERE id = ?')->execute([$id]);
+        archiveWriteState(
+            $pdo,
+            true,
+            false,
+            json_encode($deletedRecord, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+        );
+        $pdo->commit();
         $response = ['record' => $deletedRecord];
     } else {
         throw new ApiException('Unsupported API request method.', 405);
     }
 
-    flock($handle, LOCK_UN);
-    fclose($handle);
     respond(200, $response);
 } catch (ApiException $error) {
-    flock($handle, LOCK_UN);
-    fclose($handle);
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     respond($error->status, ['error' => $error->getMessage()]);
 } catch (Throwable $error) {
-    flock($handle, LOCK_UN);
-    fclose($handle);
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('PASCCAH archive API error: ' . $error->getMessage());
-    respond(500, ['error' => 'The archive could not be loaded or saved. Check the PHP server log.']);
+    respond(500, ['error' => 'The archive could not be loaded or saved. Check the database setup and PHP server log.']);
 }
