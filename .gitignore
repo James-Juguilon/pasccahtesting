@@ -1,2 +1,7 @@
 /storage/archive-records.json
 /uploads/models/
+node_modules/
+.env
+.env.*
+!.env.example
+.vercel/

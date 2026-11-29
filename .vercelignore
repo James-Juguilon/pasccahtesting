@@ -1,0 +1,8 @@
+legacy-php
+scripts
+test
+node_modules
+*.php
+README.md
+*.sql
+.env.example

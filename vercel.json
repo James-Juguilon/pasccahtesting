@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "content-seed.json"
+    }
+  },
+  "rewrites": [
+    { "source": "/api.php", "destination": "/api/archive" }
+  ],
+  "redirects": [
+    { "source": "/admin/login.php", "destination": "/admin/login.html", "permanent": false }
+  ]
+}

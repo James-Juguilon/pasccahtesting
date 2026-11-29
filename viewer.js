@@ -60,7 +60,7 @@ async function refreshViewerContent() {
     modelViewer.hidden = !record.modelPath;
     document.getElementById('fullscreen-btn').hidden = !record.modelPath;
     if (record.modelPath) {
-      modelViewer.src = `../${record.modelPath.split('/').map(encodeURIComponent).join('/')}`;
+      modelViewer.src = window.PasccahContent.modelSource(record.modelPath, '../');
       modelViewer.alt = `3D model of ${record.name}`;
     }
   } catch (error) {

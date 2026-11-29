@@ -1,5 +1,7 @@
 (() => {
-  const apiUrl = new URL('/api.php', window.location.origin);
+  const apiUrl = new URL('/api/archive', window.location.origin);
+  const MAX_MODEL_SIZE = 100 * 1024 * 1024;
+  const isAdminPage = window.location.pathname.replace(/\/+$/, '').startsWith('/admin');
   const legacyStorageKey = 'pasccah.archive.records.v1';
   const models = [
     '3D ASSETS/abra-pasiking.glb',
@@ -26,10 +28,19 @@
     const response = await fetch(apiUrl, {
       method,
       cache: 'no-store',
+      credentials: 'same-origin',
       headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body ? JSON.stringify(body) : undefined,
     });
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error(`The archive server returned an unexpected response (${response.status}).`);
+    }
+    if (response.status === 401 && isAdminPage) {
+      window.location.replace('/admin/login.html');
+    }
     if (!response.ok) {
       const error = new Error(result.error || `Archive request failed (${response.status}).`);
       error.status = response.status;
@@ -38,29 +49,88 @@
     return result;
   }
 
-  async function uploadModel(file) {
-    const formData = new FormData();
-    formData.append('model', file);
-    const response = await fetch(new URL('/upload-model.php', window.location.origin), {
-      method: 'POST',
-      cache: 'no-store',
-      body: formData,
-    });
-    let result;
+  // Uploaded models live in Vercel Blob and are stored as full https URLs.
+  // Bundled models are stored as site paths such as "3D ASSETS/abra-pasiking.glb".
+  function modelSource(modelPath, base = '') {
+    if (/^https?:\/\//i.test(modelPath)) return modelPath;
+    return `${base}${modelPath.split('/').map(encodeURIComponent).join('/')}`;
+  }
+
+  function isUploadedModelUrl(modelPath) {
     try {
-      result = await response.json();
+      const url = new URL(modelPath);
+      return url.protocol === 'https:'
+        && url.hostname.endsWith('.public.blob.vercel-storage.com')
+        && /^\/models\/[A-Za-z0-9_.-]+\.glb$/i.test(url.pathname);
     } catch {
-      throw new Error(response.ok
-        ? 'The model upload returned an invalid server response.'
-        : `Model upload failed (${response.status}). Check the PHP upload limits and server output.`);
+      return false;
     }
-    if (!response.ok) {
-      throw new Error(result.error || `Model upload failed (${response.status}).`);
+  }
+
+  // Mirrors the server's GLB 2.0 checks so obviously bad files are rejected before uploading 100 MB.
+  async function validateGlb(file) {
+    if (!/\.glb$/i.test(file.name)) {
+      throw new Error('Only binary glTF (.glb) models are supported.');
     }
-    if (typeof result.path !== 'string') {
-      throw new Error('The model upload response did not include a file path.');
+    if (file.size < 20 || file.size > MAX_MODEL_SIZE) {
+      throw new Error('The model must be a valid GLB file no larger than 100 MB.');
     }
-    return result;
+    const header = new DataView(await file.slice(0, 20).arrayBuffer());
+    const magic = String.fromCharCode(header.getUint8(0), header.getUint8(1), header.getUint8(2), header.getUint8(3));
+    const version = header.getUint32(4, true);
+    const declaredLength = header.getUint32(8, true);
+    const jsonChunkLength = header.getUint32(12, true);
+    const jsonChunkType = header.getUint32(16, true);
+    if (magic !== 'glTF' || version !== 2 || declaredLength !== file.size
+      || jsonChunkType !== 0x4E4F534A || jsonChunkLength < 4 || 20 + jsonChunkLength > file.size) {
+      throw new Error('The file is not a valid GLB 2.0 model.');
+    }
+    let document;
+    try {
+      const jsonText = new TextDecoder().decode(await file.slice(20, 20 + jsonChunkLength).arrayBuffer());
+      document = JSON.parse(jsonText.replace(/[\s\0]+$/, ''));
+    } catch {
+      throw new Error('The GLB model contains invalid JSON.');
+    }
+    if (document?.asset?.version !== '2.0') {
+      throw new Error('The GLB model must declare glTF version 2.0.');
+    }
+  }
+
+  // GLB files go straight from the browser to Vercel Blob; the API only issues a short-lived token.
+  async function uploadModel(file, onProgress) {
+    await validateGlb(file);
+    const baseName = file.name.replace(/\.[^.]*$/, '');
+    const safeBaseName = (baseName.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^[-_]+|[-_]+$/g, '') || 'model').slice(0, 60);
+
+    let upload;
+    try {
+      ({ upload } = await import('/vendor/vercel-blob-client.js'));
+    } catch {
+      throw new Error('The model uploader could not be loaded. Refresh the page and try again.');
+    }
+
+    let blob;
+    try {
+      blob = await upload(`models/${safeBaseName}.glb`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload-model',
+        contentType: 'model/gltf-binary',
+        multipart: file.size > 50 * 1024 * 1024,
+        onUploadProgress: ({ percentage }) => {
+          if (typeof onProgress === 'function') onProgress(Math.round(percentage));
+        },
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      throw new Error(/log in|401|token/i.test(message)
+        ? 'Your admin session expired or model storage is not configured. Log in again and retry.'
+        : `Model upload failed. ${message}`.trim());
+    }
+    if (typeof blob?.url !== 'string') {
+      throw new Error('The model upload response did not include a file URL.');
+    }
+    return { name: safeBaseName, path: blob.url };
   }
 
   function renderHotspots(modelViewer, hotspots) {
@@ -156,6 +226,8 @@
     remove: async (id) => (await request('DELETE', { id })).record,
     undo: async () => (await request('POST', { action: 'undo' })).record,
     uploadModel,
+    modelSource,
+    isUploadedModelUrl,
     renderHotspots,
     renderViewerSections,
     models: Object.freeze(models),

@@ -163,7 +163,7 @@ function updateHotspotPreview() {
     hotspotPreview.removeAttribute('src');
     hotspotStatus.textContent = 'Upload a 3D model to add hotspots.';
   } else {
-    const source = `/${modelPath.split('/').map(encodeURIComponent).join('/')}`;
+    const source = window.PasccahContent.modelSource(modelPath, '/');
     if (hotspotPreview.getAttribute('src') !== source) {
       hotspotStatus.textContent = 'Loading 3D model preview…';
       hotspotPreview.src = source;
@@ -399,7 +399,9 @@ form.addEventListener('submit', async (event) => {
   }
   if (!provinces.includes(record.province)
     || !['Artifact', 'Value'].includes(record.category)
-    || (!availableModels.includes(record.modelPath) && record.modelPath !== '')) {
+    || (!availableModels.includes(record.modelPath)
+      && !window.PasccahContent.isUploadedModelUrl(record.modelPath)
+      && record.modelPath !== '')) {
     showFeedback('Choose a valid province and category, and upload a valid model if one is assigned.', true);
     return;
   }
@@ -438,7 +440,9 @@ uploadModelButton.addEventListener('click', async () => {
   uploadModelButton.disabled = true;
   try {
     const replacingModel = Boolean(modelPathInput.value);
-    const uploaded = await window.PasccahContent.uploadModel(file);
+    const uploaded = await window.PasccahContent.uploadModel(file, (percent) => {
+      showFeedback(`Uploading ${file.name}… ${percent}%`);
+    });
     await refreshRecords(false);
     if (replacingModel && uploaded.path !== modelPathInput.value) {
       hotspots = hotspots.map((hotspot) => ({

@@ -31,7 +31,7 @@ function renderRecord(record) {
   fullscreenButton.hidden = !record.modelPath;
   document.getElementById('model-unavailable').hidden = Boolean(record.modelPath);
   if (record.modelPath) {
-    modelViewer.src = record.modelPath.split('/').map(encodeURIComponent).join('/');
+    modelViewer.src = window.PasccahContent.modelSource(record.modelPath);
     modelViewer.alt = `3D model of ${record.name}`;
   }
 }
@@ -50,7 +50,7 @@ async function refreshViewer() {
     document.getElementById('item-name').textContent = 'Archive unavailable';
     document.getElementById('item-description').textContent = error instanceof Error
       ? error.message
-      : 'Check the PHP server and try again.';
+      : 'Check your connection and try again.';
   }
 }
 

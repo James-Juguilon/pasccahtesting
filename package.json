@@ -1,0 +1,22 @@
+{
+  "name": "pasccah",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PASCCAH: Cordilleran culture and heritage archive (static site + Vercel Node.js API)",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "dev": "vercel dev",
+    "build:blob-client": "esbuild scripts/blob-client-entry.js --bundle --format=esm --platform=browser --minify --outfile=vendor/vercel-blob-client.js",
+    "migrate:models": "node --env-file=.env.local scripts/migrate-models.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.0.0",
+    "jose": "^6.0.0",
+    "mysql2": "^3.11.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

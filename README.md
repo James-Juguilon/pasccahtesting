@@ -1,94 +1,111 @@
-# PASCCAH on XAMPP
+# PASCCAH
 
-The public site, admin dashboard, PHP API, and model uploads run through Apache. Archive records, viewer sections, hotspots, and undo data are stored in MySQL/MariaDB. Uploaded GLB files remain in `uploads/models/`.
+Protect, Access, Share Cordilleran Culture and Heritage: a public archive of Cordilleran artifacts and cultural values, with interactive 3D models and an admin dashboard.
 
-## Set up XAMPP
+## How it runs
 
-1. Install XAMPP and start **Apache** and **MySQL** in the XAMPP Control Panel. Make sure the PHP `pdo_mysql` extension is enabled.
-2. Configure an Apache virtual host whose document root points to this repository. The site uses root-relative URLs, so don't open it from a nested URL such as `/pasccah/`. For XAMPP, add an entry like this to `C:\xampp\apache\conf\extra\httpd-vhosts.conf`, replacing the project path:
+| Part | Where it lives |
+| --- | --- |
+| Public site, admin pages, viewer scripts | Static files served by Vercel |
+| API (`/api/*`) | Vercel Node.js functions in [`api/`](api) |
+| Archive records, viewer sections, hotspots, undo data | Managed MySQL/MariaDB |
+| Uploaded 3D models (`.glb`, up to 100 MB) | Vercel Blob (public store) |
+| Bundled models (`3D ASSETS/`, `3D ASSETS VALUES/`) | Static files in this repo |
 
-   ```apache
-   <VirtualHost *:80>
-       DocumentRoot "C:/path/to/pascahtesting"
-       ServerName pasccah.local
-       <Directory "C:/path/to/pascahtesting">
-           AllowOverride All
-           Require all granted
-       </Directory>
-   </VirtualHost>
+Admin pages are static (`/admin/login.html`, `/admin/`). Logging in sets a signed, HTTP-only session cookie; every write to the archive is checked on the server. Model files never pass through a function: the browser uploads them straight to Blob using a short-lived token that `/api/upload-model` hands only to a logged-in admin.
+
+The original PHP/XAMPP backend is kept for reference in [`legacy-php/`](legacy-php) and is excluded from deployments.
+
+## API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/archive` | `{ records, legacyImportAllowed, undoRecord, models }` (public) |
+| `POST /api/archive` | Create a record (admin) |
+| `PUT /api/archive` | Update a record (admin) |
+| `DELETE /api/archive` with `{ "id": "..." }` | Delete a record, keeping it for one undo (admin) |
+| `POST /api/archive` with `{ "action": "undo" }` | Restore the last deleted record (admin) |
+| `POST /api/login`, `POST /api/logout`, `GET /api/session` | Admin session |
+| `POST /api/upload-model` | Issues a Blob upload token for a `.glb` (admin) |
+| `GET /api/health` | Database connectivity check |
+
+`/api.php` is rewritten to `/api/archive` for old links.
+
+## Environment variables
+
+See [`.env.example`](.env.example). Set these under **Project Settings > Environment Variables** in Vercel (Production and Preview), and in `.env.local` for local work.
+
+| Name | Notes |
+| --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | From your managed MySQL provider |
+| `DB_SSL` | `true` for most managed databases |
+| `PASCCAH_ADMIN_USERNAME`, `PASCCAH_ADMIN_PASSWORD` | Admin login. Use a unique password |
+| `SESSION_SECRET` | 32+ random characters. Login is disabled until all three admin values are set. Changing the admin password or this secret signs everyone out |
+| `BLOB_READ_WRITE_TOKEN` | Added automatically when you connect a Blob store to the project |
+
+## Set up and deploy
+
+1. **Database.** Create a MySQL/MariaDB database (TiDB Cloud, Aiven, Railway, or similar). In its SQL console, run [`schema.sql`](schema.sql). It creates the tables and does not create or select a database, so it works with whatever database name your provider gave you.
+2. **Blob store.** In the Vercel project, open **Storage**, create a **Blob** store with **Public** access, and connect it to the project.
+3. **Environment variables.** Add everything from the table above.
+4. **Deploy.** Push this branch (or `vercel --prod`). Vercel installs the dependencies in [`package.json`](package.json) and serves the site and API together.
+5. Open `/api/health` (should show `{"ok":true}`), then `/api/archive` (18 seed records on a fresh database), then `/admin/`.
+
+On the first `GET /api/archive`, an empty database is filled from `content-seed.json`.
+
+## Move your existing XAMPP data
+
+Skip this if you are starting fresh.
+
+1. In phpMyAdmin, export the `pasccah` database (SQL format). Remove the `CREATE DATABASE` and `USE` lines, or export only the table data, then import it into the managed database after step 1 above. The `archive_state.initialized` value of `1` stops the app from re-seeding.
+2. Copy your local `.env.example` to `.env.local`, fill in the `DB_*` values and `BLOB_READ_WRITE_TOKEN` (`vercel env pull .env.local` fetches Vercel's values).
+3. Dry run, then the real migration, from the repo root and with your old `uploads/models/` folder next to it:
+
+   ```
+   npm install
+   npm run migrate:models -- --dry-run
+   npm run migrate:models
    ```
 
-   If `httpd-vhosts.conf` is not enabled, uncomment its `Include` line in `httpd.conf`. Add `127.0.0.1 pasccah.local` to the Windows hosts file (`C:\Windows\System32\drivers\etc\hosts`), restart Apache, then use `http://pasccah.local/`.
-3. Open `http://localhost/phpmyadmin`, import [`database.sql`](database.sql), and confirm it created the `pasccah` database.
-4. The database connection defaults are `127.0.0.1`, port `3306`, database `pasccah`, user `root`, and an empty password. If your MySQL account differs, configure the PHP environment variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`.
-5. Configure `PASCCAH_ADMIN_USERNAME` and `PASCCAH_ADMIN_PASSWORD` in Windows **Environment Variables** (search Start for “Edit environment variables for your account”). Use a unique password; login is disabled until both values are configured. Close and reopen the XAMPP Control Panel so Apache inherits the new variables, then restart Apache.
-6. In XAMPP's `php.ini`, set `upload_max_filesize = 110M` and `post_max_size = 110M`, then restart Apache to support the dashboard's 100 MB GLB upload limit.
-7. Open `http://pasccah.local/admin/` and log in. The public site is at `http://pasccah.local/`.
+   It uploads every legacy `uploads/models/*.glb` to Blob and rewrites the matching `model_path` values. Re-running skips what is already migrated. Keep the old `uploads/` folder as a backup.
 
-On the first PHP API request, the application imports `storage/archive-records.json` if it exists; otherwise it loads the initial records from `content-seed.json`. This preserves existing archive edits, viewer sections, hotspots, and the most recent undo record. The import runs only once per database. Keep a backup of the existing `storage/` and `uploads/` folders until you confirm the imported content and models appear correctly.
+## Local development
 
-## Test the setup
+```
+npm install
+npm run dev        # vercel dev: needs the Vercel CLI and a linked project
+```
 
-Use the same `pasccah.local` hostname for every browser test so the login session and same-origin API checks work.
+For a quick check of the API without Vercel, the integration tests run against any MySQL/MariaDB database that has `schema.sql` loaded:
 
-### 1. Check Apache, PHP, and the database connection
+```
+TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=3306 TEST_DB_NAME=pasccah_test TEST_DB_USER=root TEST_DB_PASSWORD= npm test
+```
 
-1. In the XAMPP Control Panel, confirm **Apache** and **MySQL** both show as running.
-2. Visit `http://pasccah.local/`. The public home page should load.
-3. Visit `http://pasccah.local/api.php`. The browser should display JSON containing `records`, `models`, `legacyImportAllowed`, and `undoRecord`. An error response means the API could not connect to or initialize the database; see [Troubleshooting](#troubleshooting).
+The tests wipe the archive tables in that database, so point them at a scratch database.
 
-### 2. Check schema and migrated data in phpMyAdmin
+The Blob uploader used by the dashboard is pre-bundled in [`vendor/vercel-blob-client.js`](vendor/vercel-blob-client.js). Rebuild it with `npm run build:blob-client` after upgrading `@vercel/blob`.
 
-1. Open `http://localhost/phpmyadmin` and select the `pasccah` database.
-2. Confirm these tables exist: `archive_state`, `archive_items`, `viewer_sections`, and `item_hotspots`.
-3. In the **SQL** tab, run:
+## Test the deployment
 
-   ```sql
-   SELECT initialized, legacy_import_allowed FROM archive_state WHERE id = 1;
-   SELECT COUNT(*) AS item_count FROM archive_items;
-   SELECT COUNT(*) AS section_count FROM viewer_sections;
-   SELECT COUNT(*) AS hotspot_count FROM item_hotspots;
-   ```
+1. Public home page and a province archive page load their records.
+2. `/admin/` redirects to the login page when logged out; a wrong password is rejected; the right one opens the dashboard.
+3. Add, edit, delete, and **Undo delete** a temporary item. Confirm it in the public archive and viewer within a few seconds.
+4. Upload a `.glb` (try one close to 100 MB), add a viewer section and a hotspot, save, and confirm the model and hotspot appear in the viewer.
+5. Log out, then confirm `/admin/` sends you back to the login page.
 
-   `initialized` should be `1`. If your existing `storage/archive-records.json` was present, the item count should match its records (19 in the provided working copy). Without that file, the initial count comes from `content-seed.json` (18). Section and hotspot counts depend on the imported records.
-4. If testing the provided working copy, confirm its custom Dungdung record and child data were imported:
+## Troubleshooting
 
-   ```sql
-   SELECT id, name FROM archive_items WHERE id = 'item-70822ec7-cddf-4963-8d4c-106b3f4dfe0a';
-   SELECT title, content FROM viewer_sections
-     WHERE item_id = 'item-70822ec7-cddf-4963-8d4c-106b3f4dfe0a'
-     ORDER BY section_order;
-   SELECT title, position_x, position_y, position_z
-     FROM item_hotspots
-     WHERE item_id = 'item-70822ec7-cddf-4963-8d4c-106b3f4dfe0a'
-     ORDER BY hotspot_order;
-   ```
+- **`/api/health` returns an error:** check the `DB_*` values and `DB_SSL`, and that your database provider allows connections from Vercel (some need an "allow all IPs" rule).
+- **`The archive_state table is not initialized`:** run `schema.sql` in the database named by `DB_NAME`.
+- **Login says it is not configured:** all of `PASCCAH_ADMIN_USERNAME`, `PASCCAH_ADMIN_PASSWORD`, and a 32+ character `SESSION_SECRET` must be set, then redeploy.
+- **Model upload says storage is not configured:** connect a Blob store to the project so `BLOB_READ_WRITE_TOKEN` exists, then redeploy.
+- **Upload fails right away:** the dashboard checks the file first. It must be a valid GLB 2.0 file of 100 MB or less.
+- **Admin sent back to login unexpectedly:** sessions last 8 hours, and changing the admin password or `SESSION_SECRET` ends them.
+- **Function errors:** open the deployment's **Logs** in Vercel; the API returns a generic message and logs the real error there.
 
-   The provided copy should show one Dungdung item, three viewer sections, and three hotspots. Skip this check if that local record is not in your data.
+## Known limits
 
-### 3. Test dashboard create, edit, delete, and undo
-
-1. Sign in at `http://pasccah.local/admin/`.
-2. Add a temporary item with a unique name such as **XAMPP Test Record**. Fill in the name, short description, province, category, and archive description; the 3D model is optional for this basic test.
-3. Select **Add item**. The item should appear in the dashboard list. Allow up to a few seconds for the list to refresh.
-4. In phpMyAdmin, run `SELECT id, name FROM archive_items WHERE name = 'XAMPP Test Record';`. The new item should be present.
-5. Select **Edit**, change the name or description, and save. Confirm the change in the dashboard and with the same SQL query.
-6. Select **Delete**. Confirm the item disappears, then select **Undo delete**. It should return with the latest saved values.
-7. When finished, delete the temporary record again and do not undo that final deletion.
-
-### 4. Check the public archive and viewer
-
-1. Open `http://pasccah.local/Archives/abra-archive.html` in another tab. The test record should appear under the selected category after the archive refreshes.
-2. Open the record from the archive and confirm its name and description appear on the item viewer. This verifies that public pages read the same SQL-backed records as the dashboard.
-3. Optional model test: create another temporary item, upload a valid `.glb` file under 100 MB, add a viewer section, then save. Confirm the model and section appear on its viewer page. To test hotspots too, select **Add hotspot**, enter its title and information, choose **Place on model**, click the model surface, save, and confirm the hotspot appears in the viewer.
-4. Delete temporary test records when done.
-
-### Troubleshooting
-
-- **404s or missing CSS/images:** check that the virtual host's document root is the repository root, not a nested `/pasccah/` URL. Confirm the hosts-file entry and restart Apache.
-- **Database connection or “could not be loaded or saved” error:** make sure MySQL is running, `database.sql` was imported into the configured database, and the `DB_*` values match the MySQL account. Confirm `pdo_mysql` is enabled in the `php.ini` used by Apache.
-- **Login says it is not configured:** verify both `PASCCAH_ADMIN_USERNAME` and `PASCCAH_ADMIN_PASSWORD` exist in Windows Environment Variables, then close/reopen the XAMPP Control Panel and restart Apache.
-- **Model upload fails:** check `upload_max_filesize` and `post_max_size` in XAMPP's active `php.ini`, confirm the file is a valid GLB 2.0 model, and restart Apache after changing PHP settings.
-- **Need more detail:** check the Apache/PHP error log from the XAMPP Control Panel. The API returns a generic server error to the browser and logs the underlying error server-side.
-
-The database schema is in [`database.sql`](database.sql), and connection settings are read from [`db.php`](db.php). Back up the MySQL database and `uploads/` folder together. This local XAMPP setup is intended for development and trusted-network testing, not direct public production hosting.
+- Logout clears the browser cookie but cannot revoke a copied one; sessions simply expire after 8 hours (or when the password/secret changes).
+- Failed logins are slowed by a short delay, not locked out, because serverless instances share no memory.
+- GLB validation now happens in the browser before upload, since the server never receives the file. Only admins can upload, and the token limits files to `.glb` under 100 MB.

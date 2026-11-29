@@ -117,7 +117,7 @@ async function refreshArchive() {
     console.error('Unable to load saved PASCCAH archive content:', error);
     notice.textContent = error instanceof Error
       ? `Archive updates are unavailable: ${error.message}`
-      : 'Archive updates are unavailable. Check the PHP server and try again.';
+      : 'Archive updates are unavailable. Check your connection and try again.';
     if (!notice.isConnected) document.querySelector('.archive-section').prepend(notice);
   }
 }
