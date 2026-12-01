@@ -11,6 +11,14 @@ import {
   loadUsedModelPaths, makeModelValidator, parseUndoRecord, readState, updateRecord, writeState,
 } from '../lib/archive-db.js';
 
+function recordBlobUrls(record) {
+  if (!record) return [];
+  return [
+    record.modelPath,
+    ...(record.hotspots || []).map((hotspot) => hotspot.mediaUrl),
+  ].filter(Boolean);
+}
+
 export default route(async (req, res) => {
   const method = req.method || 'GET';
   const pool = getPool();
@@ -117,17 +125,24 @@ export default route(async (req, res) => {
         [record.id],
       );
       const recordExists = existing.length > 0;
+      let existingHotspots = [];
+      if (recordExists) {
+        [existingHotspots] = await connection.execute(
+          'SELECT media_url FROM item_hotspots WHERE item_id = ?',
+          [record.id],
+        );
+      }
       if (method === 'POST') {
         if (recordExists) throw new ApiError('An archive item with this ID already exists.', 409);
         await insertRecord(connection, record);
       } else {
         if (!recordExists) throw new ApiError('Archive item not found.', 404);
         await updateRecord(connection, record);
-        // A replaced model is no longer needed, unless another item or the undo record uses it.
+        // Replaced models or hotspot media are kept if another item or undo record uses them.
         orphanedModels = await findOrphanedBlobs(
           connection,
-          [existing[0].model_path],
-          [parseUndoRecord(state)?.modelPath],
+          [existing[0].model_path, ...existingHotspots.map((hotspot) => hotspot.media_url)],
+          recordBlobUrls(parseUndoRecord(state)),
         );
       }
       await writeState(connection, {
@@ -154,12 +169,11 @@ export default route(async (req, res) => {
         legacyImportAllowed: false,
         undoRecord: JSON.stringify(deletedRecord),
       });
-      // The newly deleted item stays restorable, so its model is kept. The previous undo
-      // record is being replaced for good, so its model can go if nothing else uses it.
+      // The deleted item stays restorable; the previous undo record is being replaced.
       orphanedModels = await findOrphanedBlobs(
         connection,
-        [parseUndoRecord(state)?.modelPath],
-        [deletedRecord.modelPath],
+        recordBlobUrls(parseUndoRecord(state)),
+        recordBlobUrls(deletedRecord),
       );
       return { record: deletedRecord };
     });

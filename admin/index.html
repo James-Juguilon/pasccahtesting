@@ -79,17 +79,31 @@
           <p id="model-path-status" class="upload-help">No 3D model uploaded for this item.</p>
           <fieldset class="hotspot-editor">
             <legend>3D model hotspots</legend>
-            <p class="upload-help">After uploading a model, add up to 20 hotspots, enter each one's details, select it, choose <strong>Place on model</strong>, then click the desired surface point. New dashboard hotspots are added alongside hotspots already built into older viewer pages.</p>
+            <p class="upload-help">After uploading a model, add up to 20 hotspots. Choose a number, audio note, or video play marker; number markers count upward automatically. Place each hotspot on the model before saving.</p>
             <ol id="hotspot-list" class="hotspot-list"></ol>
             <div class="hotspot-actions">
               <button class="button secondary" type="button" id="add-hotspot-button" disabled>Add hotspot</button>
               <button class="button secondary" type="button" id="place-hotspot-button" disabled>Place on model</button>
               <button class="button secondary" type="button" id="remove-hotspot-button" disabled>Remove hotspot</button>
             </div>
+            <label for="hotspot-type">Hotspot marker</label>
+            <select id="hotspot-type" disabled>
+              <option value="number">Number</option>
+              <option value="audio">Audio (♪)</option>
+              <option value="video">Video (▶︎)</option>
+            </select>
             <label for="hotspot-title">Hotspot title</label>
             <input id="hotspot-title" maxlength="120" disabled />
             <label for="hotspot-description">Hotspot information</label>
             <textarea id="hotspot-description" rows="3" maxlength="2000" disabled></textarea>
+            <div id="hotspot-media-upload" hidden>
+              <label for="hotspot-media-file">Upload hotspot <span id="hotspot-media-label">media</span> (up to 100 MB)</label>
+              <div class="model-upload">
+                <input id="hotspot-media-file" type="file" />
+                <button class="button secondary" type="button" id="upload-hotspot-media-button">Upload media</button>
+              </div>
+              <p id="hotspot-media-status" class="upload-help">No media uploaded for this hotspot.</p>
+            </div>
             <p id="hotspot-position" class="upload-help">No hotspot selected.</p>
             <model-viewer
               id="hotspot-preview"

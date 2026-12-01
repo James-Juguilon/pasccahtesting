@@ -203,7 +203,27 @@ describe('archive CRUD', () => {
   beforeEach(login);
 
   it('creates a record with sections and hotspots and reads it back exactly', async () => {
-    const created = await call('/api/archive', { method: 'POST', body: sampleRecord() });
+    const record = sampleRecord({
+      hotspots: [
+        {
+          title: 'Top',
+          description: 'Upper part',
+          type: 'audio',
+          mediaUrl: 'https://teststore.public.blob.vercel-storage.com/hotspots/audio/chant-AbC123.mp3',
+          position: [0.1, 1.25, -0.5],
+          normal: [0, 1, 0],
+        },
+        {
+          title: 'Side',
+          description: 'Left side',
+          type: 'video',
+          mediaUrl: 'https://teststore.public.blob.vercel-storage.com/hotspots/video/dance-AbC123.mp4',
+          position: [-1, 0, 0.333333],
+          normal: [-1, 0, 0],
+        },
+      ],
+    });
+    const created = await call('/api/archive', { method: 'POST', body: record });
     assert.equal(created.status, 200);
     assert.equal(created.json.record.detailUrl, 'item-viewer.html?id=item-test-1');
     const state = (await call('/api/archive')).json;
@@ -213,6 +233,10 @@ describe('archive CRUD', () => {
     const saved = state.records.find((record) => record.id === 'item-test-1');
     assert.deepEqual(saved, created.json.record);
     assert.deepEqual(saved.hotspots[1].position, [-1, 0, 0.333333]);
+    assert.equal(saved.hotspots[0].type, 'audio');
+    assert.equal(saved.hotspots[0].mediaUrl, record.hotspots[0].mediaUrl);
+    assert.equal(saved.hotspots[1].type, 'video');
+    assert.equal(saved.hotspots[1].mediaUrl, record.hotspots[1].mediaUrl);
     assert.equal(saved.description, 'Isang awit ng pasasalamat. Unicode: ñ, 日本, 🙂');
     assert.equal(saved.viewerSections[1].title, 'Use');
   });
@@ -379,13 +403,25 @@ describe('model upload tokens', () => {
     assert.equal((await call('/api/upload-model', tokenRequest('models/x.glb'))).status, 401);
   });
 
-  it('issues a token only for .glb files under models/', async () => {
+  it('issues tokens only for supported model and hotspot media paths', async () => {
     await login();
     const good = await call('/api/upload-model', tokenRequest('models/dungdung-ay.glb'));
     assert.equal(good.status, 200, good.text);
     assert.equal(good.json.type, 'blob.generate-client-token');
     assert.match(good.json.clientToken, /^vercel_blob_client_teststore_/);
-    for (const bad of ['models/evil.exe', '../models/x.glb', 'other/x.glb', 'models/' + 'a'.repeat(61) + '.glb']) {
+    const audio = await call('/api/upload-model', tokenRequest('hotspots/audio/dungdung-ay.mp3'));
+    assert.equal(audio.status, 200, audio.text);
+    const video = await call('/api/upload-model', tokenRequest('hotspots/video/dance.webm'));
+    assert.equal(video.status, 200, video.text);
+    for (const bad of [
+      'models/evil.exe',
+      '../models/x.glb',
+      'other/x.glb',
+      'models/' + 'a'.repeat(61) + '.glb',
+      'hotspots/audio/dance.mp4',
+      'hotspots/video/song.mp3',
+      'hotspots/image/file.png',
+    ]) {
       const result = await call('/api/upload-model', tokenRequest(bad));
       assert.equal(result.status, 400, bad);
     }

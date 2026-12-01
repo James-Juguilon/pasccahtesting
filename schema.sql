@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS item_hotspots (
   hotspot_order TINYINT UNSIGNED NOT NULL,
   title VARCHAR(120) NOT NULL,
   description TEXT NOT NULL,
+  hotspot_type VARCHAR(16) NOT NULL DEFAULT 'number',
+  media_url VARCHAR(1000) NOT NULL DEFAULT '',
   position_x DOUBLE NOT NULL,
   position_y DOUBLE NOT NULL,
   position_z DOUBLE NOT NULL,

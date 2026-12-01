@@ -1,6 +1,24 @@
 (() => {
   const apiUrl = new URL('/api/archive', window.location.origin);
   const MAX_MODEL_SIZE = 100 * 1024 * 1024;
+  const MAX_HOTSPOT_MEDIA_SIZE = 100 * 1024 * 1024;
+  const HOTSPOT_MEDIA = {
+    audio: {
+      mp3: 'audio/mpeg',
+      wav: 'audio/wav',
+      ogg: 'audio/ogg',
+      m4a: 'audio/mp4',
+      aac: 'audio/aac',
+      flac: 'audio/flac',
+    },
+    video: {
+      mp4: 'video/mp4',
+      webm: 'video/webm',
+      mov: 'video/quicktime',
+      ogv: 'video/ogg',
+      m4v: 'video/mp4',
+    },
+  };
   const isAdminPage = window.location.pathname.replace(/\/+$/, '').startsWith('/admin');
   const legacyStorageKey = 'pasccah.archive.records.v1';
   const models = [
@@ -133,38 +151,106 @@
     return { name: safeBaseName, path: blob.url };
   }
 
+  async function uploadHotspotMedia(file, type, onProgress) {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    const contentType = HOTSPOT_MEDIA[type]?.[extension];
+    if (!contentType) {
+      throw new Error(`Choose a supported ${type} file.`);
+    }
+    if (file.size === 0 || file.size > MAX_HOTSPOT_MEDIA_SIZE) {
+      throw new Error('Hotspot audio and video files must be no larger than 100 MB.');
+    }
+    const baseName = file.name.replace(/\.[^.]*$/, '');
+    const safeBaseName = (baseName.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^[-_]+|[-_]+$/g, '') || 'hotspot')
+      .slice(0, 60);
+    let upload;
+    try {
+      ({ upload } = await import('/vendor/vercel-blob-client.js'));
+    } catch {
+      throw new Error('The media uploader could not be loaded. Refresh the page and try again.');
+    }
+
+    let blob;
+    try {
+      blob = await upload(`hotspots/${type}/${safeBaseName}.${extension}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload-model',
+        contentType: file.type || contentType,
+        multipart: file.size > 50 * 1024 * 1024,
+        onUploadProgress: ({ percentage }) => {
+          if (typeof onProgress === 'function') onProgress(Math.round(percentage));
+        },
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      throw new Error(/log in|401|token/i.test(message)
+        ? 'Your admin session expired or media storage is not configured. Log in again and retry.'
+        : `Hotspot media upload failed. ${message}`.trim());
+    }
+    if (typeof blob?.url !== 'string') {
+      throw new Error('The media upload response did not include a file URL.');
+    }
+    return { url: blob.url };
+  }
+
   function renderHotspots(modelViewer, hotspots) {
     modelViewer.querySelectorAll('[data-api-hotspot]').forEach((hotspot) => hotspot.remove());
-    const numberOffset = modelViewer.querySelectorAll('.model-hotspot:not([data-api-hotspot])').length;
+    let numberIndex = modelViewer.querySelectorAll('.model-hotspot:not([data-api-hotspot])').length;
     hotspots.forEach((hotspot, index) => {
+      const type = hotspot.type || 'number';
+      const root = document.createElement('div');
+      root.className = 'model-hotspot api-model-hotspot';
+      root.slot = `hotspot-api-${index}`;
+      root.dataset.apiHotspot = '';
+      root.dataset.position = hotspot.position.join(' ');
+      root.dataset.normal = hotspot.normal.join(' ');
+      root.setAttribute('aria-label', `${hotspot.title} ${type} hotspot`);
+
       const button = document.createElement('button');
-      button.className = 'model-hotspot';
-      button.slot = `hotspot-api-${index}`;
-      button.dataset.apiHotspot = '';
-      button.dataset.position = hotspot.position.join(' ');
-      button.dataset.normal = hotspot.normal.join(' ');
+      button.type = 'button';
+      button.className = 'hotspot-marker';
       button.setAttribute('aria-label', `${hotspot.title} detail`);
       button.setAttribute('aria-expanded', 'false');
+      const marker = document.createElement('span');
+      marker.className = type === 'number' ? 'hotspot-number' : 'hotspot-symbol';
+      if (type === 'number') marker.textContent = String(++numberIndex);
+      else marker.textContent = type === 'audio' ? '♪' : '▶︎';
 
-      const number = document.createElement('span');
-      number.className = 'hotspot-number';
-      number.textContent = String(numberOffset + index + 1);
       const label = document.createElement('span');
       label.className = 'hotspot-label';
       const title = document.createElement('strong');
       title.textContent = hotspot.title;
       label.append(title, document.createTextNode(` — ${hotspot.description}`));
-      button.append(number, label);
+      let media;
+      if (type === 'audio' || type === 'video') {
+        media = document.createElement(type);
+        media.className = 'hotspot-media';
+        media.controls = true;
+        media.preload = 'none';
+        media.src = hotspot.mediaUrl;
+        label.append(media);
+        media.addEventListener('click', (event) => event.stopPropagation());
+      }
+
+      button.append(marker);
+      root.append(button, label);
       button.addEventListener('click', () => {
         const expanded = !button.classList.contains('is-expanded');
-        modelViewer.querySelectorAll('.model-hotspot').forEach((otherHotspot) => {
-          otherHotspot.classList.remove('is-expanded');
-          otherHotspot.setAttribute('aria-expanded', 'false');
+        modelViewer.querySelectorAll('[data-api-hotspot] .hotspot-marker').forEach((otherButton) => {
+          otherButton.classList.remove('is-expanded');
+          otherButton.setAttribute('aria-expanded', 'false');
+          otherButton.parentElement.classList.remove('is-expanded');
+          otherButton.parentElement.querySelector('audio, video')?.pause();
         });
         button.classList.toggle('is-expanded', expanded);
+        root.classList.toggle('is-expanded', expanded);
         button.setAttribute('aria-expanded', String(expanded));
+        if (expanded && media) {
+          media.currentTime = 0;
+          media.play().catch((error) => console.error(`Unable to play hotspot ${type}:`, error));
+        }
       });
-      modelViewer.append(button);
+      modelViewer.append(root);
     });
   }
 
@@ -226,6 +312,7 @@
     remove: async (id) => (await request('DELETE', { id })).record,
     undo: async () => (await request('POST', { action: 'undo' })).record,
     uploadModel,
+    uploadHotspotMedia,
     modelSource,
     isUploadedModelUrl,
     renderHotspots,

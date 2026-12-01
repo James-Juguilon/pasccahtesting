@@ -10,12 +10,20 @@ const addViewerSectionButton = document.getElementById('add-viewer-section-butto
 const hotspotList = document.getElementById('hotspot-list');
 const hotspotTitleInput = document.getElementById('hotspot-title');
 const hotspotDescriptionInput = document.getElementById('hotspot-description');
+const hotspotTypeInput = document.getElementById('hotspot-type');
+const hotspotMediaUpload = document.getElementById('hotspot-media-upload');
+const hotspotMediaFileInput = document.getElementById('hotspot-media-file');
+const uploadHotspotMediaButton = document.getElementById('upload-hotspot-media-button');
+const hotspotMediaLabel = document.getElementById('hotspot-media-label');
+const hotspotMediaStatus = document.getElementById('hotspot-media-status');
 const addHotspotButton = document.getElementById('add-hotspot-button');
 const placeHotspotButton = document.getElementById('place-hotspot-button');
 const removeHotspotButton = document.getElementById('remove-hotspot-button');
 const hotspotPosition = document.getElementById('hotspot-position');
 const hotspotPreview = document.getElementById('hotspot-preview');
 const hotspotStatus = document.getElementById('hotspot-status');
+const saveButton = document.getElementById('save-button');
+const cancelButton = document.getElementById('cancel-button');
 const undoButton = document.getElementById('undo-button');
 const provinces = ['Abra', 'Apayao', 'Benguet', 'Ifugao', 'Kalinga', 'Mountain Province'];
 let records = [];
@@ -26,6 +34,16 @@ let hotspots = [];
 let activeHotspotIndex = null;
 let placingHotspotIndex = null;
 let renderedRecordsSignature = '';
+let hotspotMediaUploadInProgress = false;
+
+function hotspotLabel(hotspot, index) {
+  const marker = hotspot.type === 'audio'
+    ? '♪'
+    : hotspot.type === 'video'
+      ? '▶︎'
+      : `${hotspots.slice(0, index + 1).filter((entry) => (entry.type || 'number') === 'number').length}`;
+  return `${marker}: ${hotspot.title || 'Untitled hotspot'}`;
+}
 
 function updateModelPathStatus() {
   modelPathStatus.textContent = modelPathInput.value
@@ -101,7 +119,12 @@ function renderHotspotMarkers() {
     marker.dataset.editorHotspot = '';
     marker.dataset.position = hotspot.position.join(' ');
     marker.dataset.normal = hotspot.normal.join(' ');
-    marker.textContent = String(index + 1);
+    marker.textContent = hotspot.type === 'audio'
+      ? '♪'
+      : hotspot.type === 'video'
+        ? '▶︎'
+        : String(hotspots.slice(0, index + 1)
+          .filter((entry) => (entry.type || 'number') === 'number').length);
     marker.setAttribute('aria-label', hotspot.title || `Hotspot ${index + 1}`);
     marker.addEventListener('click', (event) => event.stopPropagation());
     hotspotPreview.append(marker);
@@ -120,14 +143,30 @@ function updateHotspotEditor() {
   const activeHotspot = activeHotspotIndex === null ? null : hotspots[activeHotspotIndex];
   addHotspotButton.disabled = !modelPathInput.value || hotspots.length >= 20;
   placeHotspotButton.disabled = !activeHotspot || !modelPathInput.value;
-  removeHotspotButton.disabled = !activeHotspot;
   hotspotTitleInput.disabled = !activeHotspot;
   hotspotDescriptionInput.disabled = !activeHotspot;
+  hotspotTypeInput.disabled = !activeHotspot || hotspotMediaUploadInProgress;
+  uploadHotspotMediaButton.disabled = !activeHotspot || activeHotspot.type === 'number' || hotspotMediaUploadInProgress;
+  removeHotspotButton.disabled = !activeHotspot || hotspotMediaUploadInProgress;
+  saveButton.disabled = hotspotMediaUploadInProgress;
+  cancelButton.disabled = hotspotMediaUploadInProgress;
   placeHotspotButton.textContent = activeHotspot && placingHotspotIndex === activeHotspotIndex
     ? 'Cancel placement'
     : 'Place on model';
   hotspotTitleInput.value = activeHotspot?.title || '';
   hotspotDescriptionInput.value = activeHotspot?.description || '';
+  hotspotTypeInput.value = activeHotspot?.type || 'number';
+  hotspotMediaUpload.hidden = !activeHotspot || activeHotspot.type === 'number';
+  const mediaType = activeHotspot?.type;
+  hotspotMediaLabel.textContent = mediaType || 'media';
+  hotspotMediaFileInput.accept = mediaType === 'audio'
+    ? '.mp3,.wav,.ogg,.m4a,.aac,.flac,audio/*'
+    : '.mp4,.webm,.mov,.ogv,.m4v,video/*';
+  hotspotMediaStatus.textContent = activeHotspot?.mediaUrl
+    ? `Uploaded ${mediaType} file: ${activeHotspot.mediaUrl}`
+    : activeHotspot && activeHotspot.type !== 'number'
+      ? `No ${mediaType} file uploaded for this hotspot.`
+      : 'No media uploaded for this hotspot.';
   hotspotPosition.textContent = activeHotspot?.position
     ? `Position: ${activeHotspot.position.map((coordinate) => Number(coordinate).toFixed(3)).join(', ')}`
     : activeHotspot ? 'Position not set. Place this hotspot on the model before saving.' : 'No hotspot selected.';
@@ -142,7 +181,7 @@ function updateHotspotEditor() {
       const item = document.createElement('li');
       const select = document.createElement('button');
       select.type = 'button';
-      select.textContent = hotspot.title || `Hotspot ${index + 1}`;
+      select.textContent = hotspotLabel(hotspot, index);
       select.setAttribute('aria-pressed', String(index === activeHotspotIndex));
       select.addEventListener('click', () => {
         activeHotspotIndex = index;
@@ -183,6 +222,8 @@ addHotspotButton.addEventListener('click', () => {
   hotspots.push({
     title: `Hotspot ${hotspots.length + 1}`,
     description: '',
+    type: 'number',
+    mediaUrl: '',
     position: null,
     normal: null,
   });
@@ -215,12 +256,48 @@ hotspotTitleInput.addEventListener('input', () => {
   if (activeHotspotIndex === null) return;
   hotspots[activeHotspotIndex].title = hotspotTitleInput.value;
   const itemButton = hotspotList.children[activeHotspotIndex]?.querySelector('button');
-  if (itemButton) itemButton.textContent = hotspotTitleInput.value || `Hotspot ${activeHotspotIndex + 1}`;
+  if (itemButton) itemButton.textContent = hotspotLabel(hotspots[activeHotspotIndex], activeHotspotIndex);
   renderHotspotMarkers();
 });
 
 hotspotDescriptionInput.addEventListener('input', () => {
   if (activeHotspotIndex !== null) hotspots[activeHotspotIndex].description = hotspotDescriptionInput.value;
+});
+
+hotspotTypeInput.addEventListener('change', () => {
+  if (activeHotspotIndex === null) return;
+  const hotspot = hotspots[activeHotspotIndex];
+  hotspot.type = hotspotTypeInput.value;
+  hotspot.mediaUrl = '';
+  hotspotMediaFileInput.value = '';
+  updateHotspotEditor();
+});
+
+uploadHotspotMediaButton.addEventListener('click', async () => {
+  if (activeHotspotIndex === null) return;
+  const file = hotspotMediaFileInput.files?.[0];
+  if (!file) {
+    showFeedback(`Choose a ${hotspots[activeHotspotIndex].type} file to upload.`, true);
+    return;
+  }
+  const hotspot = hotspots[activeHotspotIndex];
+  const type = hotspot.type;
+  hotspotMediaUploadInProgress = true;
+  updateHotspotEditor();
+  try {
+    const uploaded = await window.PasccahContent.uploadHotspotMedia(file, type, (percent) => {
+      showFeedback(`Uploading ${file.name}… ${percent}%`);
+    });
+    hotspot.mediaUrl = uploaded.url;
+    hotspotMediaFileInput.value = '';
+    updateHotspotEditor();
+    showFeedback(`${file.name} uploaded. Save the item to attach it to this hotspot.`);
+  } catch (error) {
+    showFeedback(error instanceof Error ? error.message : 'Unable to upload hotspot media.', true);
+  } finally {
+    hotspotMediaUploadInProgress = false;
+    updateHotspotEditor();
+  }
 });
 
 hotspotPreview.addEventListener('click', (event) => {
@@ -326,10 +403,12 @@ function resetForm() {
   hotspots = [];
   activeHotspotIndex = null;
   placingHotspotIndex = null;
+  hotspotMediaFileInput.value = '';
   updateHotspotPreview();
 }
 
 function beginEdit(record) {
+  if (hotspotMediaUploadInProgress) return;
   document.getElementById('record-id').value = record.id;
   document.getElementById('name').value = record.name;
   document.getElementById('subtitle').value = record.subtitle;
@@ -342,6 +421,8 @@ function beginEdit(record) {
   renderViewerSectionsEditor();
   hotspots = (record.hotspots || []).map((hotspot) => ({
     ...hotspot,
+    type: hotspot.type || 'number',
+    mediaUrl: hotspot.mediaUrl || '',
     position: [...hotspot.position],
     normal: [...hotspot.normal],
   }));
@@ -355,6 +436,7 @@ function beginEdit(record) {
 }
 
 async function deleteRecord(record) {
+  if (hotspotMediaUploadInProgress) return;
   if (!window.confirm(`Delete ${record.name} from the archive?`)) return;
   try {
     undoRecord = await window.PasccahContent.remove(record.id);
@@ -368,6 +450,10 @@ async function deleteRecord(record) {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (hotspotMediaUploadInProgress) {
+    showFeedback('Wait for the hotspot media upload to finish before saving.', true);
+    return;
+  }
   const formData = new FormData(form);
   const existingId = String(formData.get('id') || '');
   const recordId = existingId || `item-${crypto.randomUUID()}`;
@@ -387,6 +473,8 @@ form.addEventListener('submit', async (event) => {
     hotspots: hotspots.map((hotspot) => ({
       title: hotspot.title.trim(),
       description: hotspot.description.trim(),
+      type: hotspot.type || 'number',
+      mediaUrl: hotspot.mediaUrl || '',
       position: hotspot.position,
       normal: hotspot.normal,
     })),
@@ -409,9 +497,10 @@ form.addEventListener('submit', async (event) => {
     || (record.hotspots.length > 0 && !record.modelPath)
     || record.hotspots.some((hotspot) => !hotspot.title
       || !hotspot.description
+      || (hotspot.type !== 'number' && !hotspot.mediaUrl)
       || !Array.isArray(hotspot.position)
       || !Array.isArray(hotspot.normal))) {
-    showFeedback('Each hotspot needs a title, information, an uploaded model, and a placed position.', true);
+    showFeedback('Each hotspot needs a title, information, a model position, and media for audio or video markers.', true);
     return;
   }
   if (record.viewerSections.length > 20
@@ -477,7 +566,7 @@ undoButton.addEventListener('click', async () => {
   }
 });
 
-document.getElementById('cancel-button').addEventListener('click', resetForm);
+cancelButton.addEventListener('click', resetForm);
 document.getElementById('search').addEventListener('input', () => refreshRecords());
 document.getElementById('province-filter').addEventListener('change', () => refreshRecords());
 refreshRecords();

@@ -42,7 +42,8 @@ Each archive record contains:
 - A detail page URL
 - One optional GLB model path or public Blob URL
 - Ordered viewer-content sections
-- Up to 20 hotspots with title, description, position, and surface normal
+- Up to 20 hotspots with title, description, position, and surface normal; each uses an automatically numbered marker, an audio marker (♪), or a video marker (▶︎)
+- Audio and video hotspots can each store one uploaded media file
 
 [`schema.sql`](schema.sql) defines these tables:
 
@@ -51,7 +52,7 @@ Each archive record contains:
 | `archive_state` | Initialization state, browser-migration state, and the latest undo record |
 | `archive_items` | Main archive record fields |
 | `viewer_sections` | Ordered information sections for an item |
-| `item_hotspots` | Ordered 3D hotspot positions and descriptions |
+| `item_hotspots` | Ordered 3D hotspot positions, descriptions, marker types, and optional media URLs |
 
 The database uses `utf8mb4` and `InnoDB`. Hotspots and sections are deleted or replaced when their parent record changes.
 
@@ -67,7 +68,7 @@ The database uses `utf8mb4` and `InnoDB`. Hotspots and sections are deleted or r
 | `POST /api/login` | Public | Authenticates credentials and sets an HTTP-only session cookie |
 | `POST /api/logout` | Public | Clears the admin cookie |
 | `GET /api/session` | Public | Reports the current authentication state |
-| `POST /api/upload-model` | Admin | Issues a short-lived public Blob upload token |
+| `POST /api/upload-model` | Admin | Issues a short-lived public Blob upload token for models or hotspot media |
 | `GET /api/health` | Public | Checks database connectivity |
 
 Write endpoints require an authenticated session and a same-origin `Origin` header. Sessions last eight hours and are invalidated when the admin password or `SESSION_SECRET` changes.
@@ -84,6 +85,7 @@ When `archive_state.initialized` is still `0`, the first archive request initial
 4. It marks the archive initialized.
 
 A fresh database therefore receives the 18 bundled seed records. Initialization runs once per database.
+On first use, the API also adds the hotspot marker and media columns to an existing `item_hotspots` table when needed.
 
 ## 3D models
 
@@ -96,7 +98,7 @@ Before upload, [`content-store.js`](content-store.js) verifies that the file:
 - Is no larger than 100 MB
 - Has a valid GLB 2.0 header and JSON chunk
 
-The `/api/upload-model` endpoint issues a restricted token rather than receiving the model body. Uploads are limited to the `models/` path and GLB content types.
+The `/api/upload-model` endpoint issues a restricted token rather than receiving file bodies. Model uploads are limited to the `models/` path and GLB content types. Hotspot audio supports MP3, WAV, OGG, M4A, AAC, and FLAC; video supports MP4, WebM, MOV, OGV, and M4V. Both media types are limited to 100 MB per file.
 
 Replacing or deleting a model may trigger orphan cleanup. A Blob is retained while it is still referenced by a current record or the latest undo record.
 
