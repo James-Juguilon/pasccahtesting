@@ -66,6 +66,7 @@ const sampleRecord = (overrides = {}) => ({
   province: 'Ifugao',
   category: 'Value',
   description: 'Isang awit ng pasasalamat. Unicode: ñ, 日本, 🙂',
+  viewerDescription: 'Viewer-only context for the 3D model.',
   modelPath: BLOB_URL,
   viewerSections: [{ title: 'History', content: 'Passed down orally.' }, { title: 'Use', content: 'Sung at harvest.' }],
   hotspots: [
@@ -238,6 +239,7 @@ describe('archive CRUD', () => {
     assert.equal(saved.hotspots[1].type, 'video');
     assert.equal(saved.hotspots[1].mediaUrl, record.hotspots[1].mediaUrl);
     assert.equal(saved.description, 'Isang awit ng pasasalamat. Unicode: ñ, 日本, 🙂');
+    assert.equal(saved.viewerDescription, 'Viewer-only context for the 3D model.');
     assert.equal(saved.viewerSections[1].title, 'Use');
   });
 
@@ -286,6 +288,7 @@ describe('archive CRUD', () => {
       method: 'PUT',
       body: sampleRecord({
         name: 'Dungdung-ay (revised)',
+        viewerDescription: 'Updated model-side description.',
         viewerSections: [{ title: 'Only one', content: 'Now a single section.' }],
         hotspots: [],
       }),
@@ -293,6 +296,7 @@ describe('archive CRUD', () => {
     assert.equal(updated.status, 200);
     const saved = (await call('/api/archive')).json.records.find((record) => record.id === 'item-test-1');
     assert.equal(saved.name, 'Dungdung-ay (revised)');
+    assert.equal(saved.viewerDescription, 'Updated model-side description.');
     assert.deepEqual(saved.viewerSections, [{ title: 'Only one', content: 'Now a single section.' }]);
     assert.deepEqual(saved.hotspots, []);
     const [[{ n }]] = await getPool().query("SELECT COUNT(*) AS n FROM item_hotspots WHERE item_id = 'item-test-1'");

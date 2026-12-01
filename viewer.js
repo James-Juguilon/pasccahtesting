@@ -34,15 +34,18 @@ async function refreshViewerContent() {
     backLink.href = `../Archives/${record.province.toLowerCase().replaceAll(' ', '-')}-archive.html`;
     backLink.textContent = `← Back to ${record.province} Archive`;
 
-    const summary = document.createElement('p');
-    summary.dataset.archiveSummary = '';
-    summary.textContent = record.description;
+    const summary = record.viewerDescription ? document.createElement('p') : null;
+    if (summary) {
+      summary.dataset.viewerDescription = '';
+      summary.textContent = record.viewerDescription;
+    }
     const originalInstructions = originalViewerNodes.find(
       (node) => node.nodeType === Node.ELEMENT_NODE && node.matches('.viewer-instructions'),
     );
     const viewerSections = record.viewerSections || [];
     if (viewerSections.length > 0) {
-      const viewerContent = originalInstructions ? [originalInstructions.cloneNode(true), summary] : [summary];
+      const viewerContent = originalInstructions ? [originalInstructions.cloneNode(true)] : [];
+      if (summary) viewerContent.push(summary);
       const sectionsContainer = document.createElement('div');
       sectionsContainer.className = 'viewer-sections';
       window.PasccahContent.renderViewerSections(sectionsContainer, viewerSections);
@@ -51,8 +54,10 @@ async function refreshViewerContent() {
     } else {
       contentSection.replaceChildren(...originalViewerNodes.map((node) => node.cloneNode(true)));
       const currentInstructions = contentSection.querySelector('.viewer-instructions');
-      if (currentInstructions) currentInstructions.after(summary);
-      else contentSection.prepend(summary);
+      if (summary) {
+        if (currentInstructions) currentInstructions.after(summary);
+        else contentSection.prepend(summary);
+      }
     }
 
     const modelViewer = document.getElementById('artifact-viewer');

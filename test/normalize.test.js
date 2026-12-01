@@ -20,6 +20,19 @@ const record = (hotspot) => normalizeRecord({
   }],
 }, {}, () => true).hotspots[0];
 
+const normalize = (overrides = {}) => normalizeRecord({
+  id: 'item-test',
+  name: 'Test item',
+  subtitle: 'Test subtitle',
+  province: 'Ifugao',
+  category: 'Artifact',
+  description: 'Archive description',
+  modelPath: '3D ASSETS/test.glb',
+  viewerSections: [],
+  hotspots: [],
+  ...overrides,
+}, {}, () => true);
+
 describe('hotspot marker normalization', () => {
   it('treats legacy hotspots as number markers', () => {
     assert.deepEqual(record({}), {
@@ -47,5 +60,22 @@ describe('hotspot marker normalization', () => {
       mediaUrl: 'https://store.public.blob.vercel-storage.com/hotspots/audio/song.mp3',
     }), /needs an uploaded video file/);
     assert.throws(() => record({ type: 'image' }), /must use a number, audio, or video marker/);
+  });
+});
+
+describe('separate viewer descriptions', () => {
+  it('keeps archive and viewer descriptions as separate fields', () => {
+    const normalized = normalize({ viewerDescription: '  Viewer-only description  ' });
+    assert.equal(normalized.description, 'Archive description');
+    assert.equal(normalized.viewerDescription, 'Viewer-only description');
+  });
+
+  it('defaults legacy records to an empty viewer description', () => {
+    assert.equal(normalize().viewerDescription, '');
+  });
+
+  it('rejects invalid or oversized viewer descriptions', () => {
+    assert.throws(() => normalize({ viewerDescription: 12 }), /Viewer description must be text/);
+    assert.throws(() => normalize({ viewerDescription: 'x'.repeat(4001) }), /Viewer description must be text/);
   });
 });

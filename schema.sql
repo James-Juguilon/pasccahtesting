@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS archive_items (
   province VARCHAR(40) NOT NULL,
   category VARCHAR(16) NOT NULL,
   description TEXT NOT NULL,
+  viewer_description VARCHAR(4000) NOT NULL DEFAULT '',
   detail_url VARCHAR(1000) NOT NULL,
   model_path VARCHAR(500) NOT NULL DEFAULT '',
   KEY archive_items_province_category (province, category)

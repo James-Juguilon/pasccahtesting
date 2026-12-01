@@ -38,7 +38,8 @@ The public site is static. The database is the shared source of truth after init
 
 Each archive record contains:
 
-- ID, name, subtitle, province, category, and description
+- ID, name, subtitle, province, category, and an archive description
+- An optional, separate description shown beside the 3D model
 - A detail page URL
 - One optional GLB model path or public Blob URL
 - Ordered viewer-content sections
@@ -85,7 +86,7 @@ When `archive_state.initialized` is still `0`, the first archive request initial
 4. It marks the archive initialized.
 
 A fresh database therefore receives the 18 bundled seed records. Initialization runs once per database.
-On first use, the API also adds the hotspot marker and media columns to an existing `item_hotspots` table when needed.
+On first use, the API also adds the viewer-description column to an existing `archive_items` table and hotspot marker/media columns to an existing `item_hotspots` table when needed.
 
 ## 3D models
 

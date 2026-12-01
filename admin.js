@@ -415,6 +415,7 @@ function beginEdit(record) {
   document.getElementById('province').value = record.province;
   document.getElementById('category').value = record.category;
   document.getElementById('description').value = record.description;
+  document.getElementById('viewer-description').value = record.viewerDescription || '';
   modelPathInput.value = record.modelPath || '';
   updateModelPathStatus();
   viewerSections = (record.viewerSections || []).map((section) => ({ ...section }));
@@ -465,6 +466,7 @@ form.addEventListener('submit', async (event) => {
     province: String(formData.get('province')),
     category: String(formData.get('category')),
     description: String(formData.get('description')).trim(),
+    viewerDescription: String(formData.get('viewerDescription') || '').trim(),
     modelPath: String(formData.get('modelPath')),
     viewerSections: viewerSections.map((section) => ({
       title: section.title.trim(),
