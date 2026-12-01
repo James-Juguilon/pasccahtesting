@@ -1,111 +1,192 @@
 # PASCCAH
 
-Protect, Access, Share Cordilleran Culture and Heritage: a public archive of Cordilleran artifacts and cultural values, with interactive 3D models and an admin dashboard.
+PASCCAH (Protect, Access, Share Cordilleran Culture and Heritage) is a public digital archive for Cordilleran artifacts and cultural values. The site combines province archive pages, detailed item pages, interactive GLB models, hotspots, and an authenticated administration dashboard.
 
-## How it runs
+## Architecture
 
-| Part | Where it lives |
+```text
+Browser
+├── Static HTML, CSS, and JavaScript
+├── Province archive pages
+├── <model-viewer> 3D and AR viewer
+└── /admin dashboard
+          │
+          ▼
+Vercel Node.js API functions (/api)
+          │
+          ├── Managed MySQL/MariaDB
+          └── Vercel Blob public model storage
+```
+
+| Component | Location | Responsibility |
+| --- | --- | --- |
+| Public site | [`index.html`](index.html), [`Map/`](Map), [`Archives/`](Archives), and province detail folders | Static browsing and navigation |
+| Shared archive client | [`content-store.js`](content-store.js) | Fetches `/api/archive`, resolves model paths, and handles upload, migration, and viewer rendering helpers |
+| Province archives | [`Archives/archive.js`](Archives/archive.js) | Displays artifacts and cultural values and refreshes them from the API |
+| 3D viewer | [`item-viewer.html`](item-viewer.html), [`item-viewer.js`](item-viewer.js) | Loads item metadata, models, viewer sections, and hotspots |
+| API functions | [`api/`](api) | Archive CRUD, login/logout/session, Blob upload tokens, and health checks |
+| Server helpers | [`lib/`](lib) | Database pools, archive queries, authentication, validation, HTTP responses, seeding, and Blob cleanup |
+| Database schema | [`schema.sql`](schema.sql) | Creates the archive tables |
+| Seed data | [`content-seed.json`](content-seed.json) | Supplies the initial 18 records |
+| Admin interface | [`admin/`](admin), [`admin.css`](admin.css), [`admin.js`](admin.js) | Manages records, models, viewer sections, and hotspots |
+| Bundled models | [`3D ASSETS/`](3D%20ASSETS), [`3D ASSETS VALUES/`](3D%20ASSETS%20VALUES) | Repository-hosted GLB models |
+| Other assets | [`CORDI MAP ASSETS/`](CORDI%20MAP%20ASSETS), [`LOGO ASSETS/`](LOGO%20ASSETS), [`AUDIOASSETS/`](AUDIOASSETS) | Maps, branding, and audio |
+
+The public site is static. The database is the shared source of truth after initialization, and province/viewer pages poll `/api/archive` every three seconds.
+
+## Data model
+
+Each archive record contains:
+
+- ID, name, subtitle, province, category, and description
+- A detail page URL
+- One optional GLB model path or public Blob URL
+- Ordered viewer-content sections
+- Up to 20 hotspots with title, description, position, and surface normal
+
+[`schema.sql`](schema.sql) defines these tables:
+
+| Table | Purpose |
 | --- | --- |
-| Public site, admin pages, viewer scripts | Static files served by Vercel |
-| API (`/api/*`) | Vercel Node.js functions in [`api/`](api) |
-| Archive records, viewer sections, hotspots, undo data | Managed MySQL/MariaDB |
-| Uploaded 3D models (`.glb`, up to 100 MB) | Vercel Blob (public store) |
-| Bundled models (`3D ASSETS/`, `3D ASSETS VALUES/`) | Static files in this repo |
+| `archive_state` | Initialization state, browser-migration state, and the latest undo record |
+| `archive_items` | Main archive record fields |
+| `viewer_sections` | Ordered information sections for an item |
+| `item_hotspots` | Ordered 3D hotspot positions and descriptions |
 
-Admin pages are static (`/admin/login.html`, `/admin/`). Logging in sets a signed, HTTP-only session cookie; every write to the archive is checked on the server. Model files never pass through a function: the browser uploads them straight to Blob using a short-lived token that `/api/upload-model` hands only to a logged-in admin.
-
-The original PHP/XAMPP backend is kept for reference in [`legacy-php/`](legacy-php) and is excluded from deployments.
+The database uses `utf8mb4` and `InnoDB`. Hotspots and sections are deleted or replaced when their parent record changes.
 
 ## API
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /api/archive` | `{ records, legacyImportAllowed, undoRecord, models }` (public) |
-| `POST /api/archive` | Create a record (admin) |
-| `PUT /api/archive` | Update a record (admin) |
-| `DELETE /api/archive` with `{ "id": "..." }` | Delete a record, keeping it for one undo (admin) |
-| `POST /api/archive` with `{ "action": "undo" }` | Restore the last deleted record (admin) |
-| `POST /api/login`, `POST /api/logout`, `GET /api/session` | Admin session |
-| `POST /api/upload-model` | Issues a Blob upload token for a `.glb` (admin) |
-| `GET /api/health` | Database connectivity check |
+| Endpoint | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/archive` | Public | Returns archive records, migration state, undo data, and available models |
+| `POST /api/archive` | Admin | Creates a record or performs an allowed migration action |
+| `PUT /api/archive` | Admin | Updates a record |
+| `DELETE /api/archive` | Admin | Deletes a record and stores it for undo |
+| `POST /api/archive` with `{ "action": "undo" }` | Admin | Restores the most recently deleted record |
+| `POST /api/login` | Public | Authenticates credentials and sets an HTTP-only session cookie |
+| `POST /api/logout` | Public | Clears the admin cookie |
+| `GET /api/session` | Public | Reports the current authentication state |
+| `POST /api/upload-model` | Admin | Issues a short-lived public Blob upload token |
+| `GET /api/health` | Public | Checks database connectivity |
 
-`/api.php` is rewritten to `/api/archive` for old links.
+Write endpoints require an authenticated session and a same-origin `Origin` header. Sessions last eight hours and are invalidated when the admin password or `SESSION_SECRET` changes.
+
+[`vercel.json`](vercel.json) provides compatibility routes for `/api.php` and `/admin/login.php`.
+
+## Initialization
+
+When `archive_state.initialized` is still `0`, the first archive request initializes the database:
+
+1. It checks for local compatibility archive data used during development.
+2. If none exists, it imports [`content-seed.json`](content-seed.json).
+3. It inserts records, viewer sections, and hotspots in a database transaction.
+4. It marks the archive initialized.
+
+A fresh database therefore receives the 18 bundled seed records. Initialization runs once per database.
+
+## 3D models
+
+Bundled models use repository-relative paths such as `3D ASSETS/abra-pasiking.glb`. Admin-uploaded models use public Vercel Blob URLs.
+
+Before upload, [`content-store.js`](content-store.js) verifies that the file:
+
+- Is named with a `.glb` extension
+- Is at least 20 bytes
+- Is no larger than 100 MB
+- Has a valid GLB 2.0 header and JSON chunk
+
+The `/api/upload-model` endpoint issues a restricted token rather than receiving the model body. Uploads are limited to the `models/` path and GLB content types.
+
+Replacing or deleting a model may trigger orphan cleanup. A Blob is retained while it is still referenced by a current record or the latest undo record.
 
 ## Environment variables
 
-See [`.env.example`](.env.example). Set these under **Project Settings > Environment Variables** in Vercel (Production and Preview), and in `.env.local` for local work.
+Copy [`.env.example`](.env.example) to `.env.local` for local development. Add the same variables in Vercel Project Settings for Production and Preview.
 
-| Name | Notes |
+| Variable | Purpose |
 | --- | --- |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | From your managed MySQL provider |
-| `DB_SSL` | `true` for most managed databases |
-| `PASCCAH_ADMIN_USERNAME`, `PASCCAH_ADMIN_PASSWORD` | Admin login. Use a unique password |
-| `SESSION_SECRET` | 32+ random characters. Login is disabled until all three admin values are set. Changing the admin password or this secret signs everyone out |
-| `BLOB_READ_WRITE_TOKEN` | Added automatically when you connect a Blob store to the project |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Managed MySQL/MariaDB connection |
+| `DB_SSL` | Set `true` for providers requiring TLS |
+| `DB_SSL_REJECT_UNAUTHORIZED` | Optional TLS verification override |
+| `DB_CONNECTION_LIMIT` | Optional pool limit; defaults to 3 |
+| `PASCCAH_ADMIN_USERNAME` | Dashboard login username |
+| `PASCCAH_ADMIN_PASSWORD` | Dashboard login password |
+| `SESSION_SECRET` | At least 32 characters used to sign admin sessions |
+| `BLOB_READ_WRITE_TOKEN` | Added automatically when a public Vercel Blob store is connected |
 
-## Set up and deploy
+## Setup
 
-1. **Database.** Create a MySQL/MariaDB database (TiDB Cloud, Aiven, Railway, or similar). In its SQL console, run [`schema.sql`](schema.sql). It creates the tables and does not create or select a database, so it works with whatever database name your provider gave you.
-2. **Blob store.** In the Vercel project, open **Storage**, create a **Blob** store with **Public** access, and connect it to the project.
-3. **Environment variables.** Add everything from the table above.
-4. **Deploy.** Push this branch (or `vercel --prod`). Vercel installs the dependencies in [`package.json`](package.json) and serves the site and API together.
-5. Open `/api/health` (should show `{"ok":true}`), then `/api/archive` (18 seed records on a fresh database), then `/admin/`.
+1. Provision a managed MySQL/MariaDB database.
+2. Run [`schema.sql`](schema.sql) in the database selected by `DB_NAME`. The SQL file does not create or select a database.
+3. Create a public Vercel Blob store and connect it to the Vercel project.
+4. Configure the database, admin, session, and Blob environment variables.
+5. Install dependencies and deploy:
 
-On the first `GET /api/archive`, an empty database is filled from `content-seed.json`.
-
-## Move your existing XAMPP data
-
-Skip this if you are starting fresh.
-
-1. In phpMyAdmin, export the `pasccah` database (SQL format). Remove the `CREATE DATABASE` and `USE` lines, or export only the table data, then import it into the managed database after step 1 above. The `archive_state.initialized` value of `1` stops the app from re-seeding.
-2. Copy your local `.env.example` to `.env.local`, fill in the `DB_*` values and `BLOB_READ_WRITE_TOKEN` (`vercel env pull .env.local` fetches Vercel's values).
-3. Dry run, then the real migration, from the repo root and with your old `uploads/models/` folder next to it:
-
-   ```
+   ```sh
    npm install
-   npm run migrate:models -- --dry-run
-   npm run migrate:models
+   npx vercel --prod
    ```
 
-   It uploads every legacy `uploads/models/*.glb` to Blob and rewrites the matching `model_path` values. Re-running skips what is already migrated. Keep the old `uploads/` folder as a backup.
+6. Verify:
+   - `/api/health` returns `{"ok":true}`
+   - `/api/archive` returns 18 seed records on a fresh database
+   - `/admin/login.html` opens the login page
 
 ## Local development
 
-```
+```sh
 npm install
-npm run dev        # vercel dev: needs the Vercel CLI and a linked project
+cp .env.example .env.local
+npx vercel env pull .env.local
+npm run dev
 ```
 
-For a quick check of the API without Vercel, the integration tests run against any MySQL/MariaDB database that has `schema.sql` loaded:
+`npm run dev` uses `vercel dev`, so the Vercel CLI and linked project are required.
 
+Run the API integration suite against a dedicated scratch database:
+
+```sh
+TEST_DB_HOST=127.0.0.1 \
+TEST_DB_PORT=3306 \
+TEST_DB_NAME=pasccah_test \
+TEST_DB_USER=root \
+TEST_DB_PASSWORD= \
+npm test
 ```
-TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=3306 TEST_DB_NAME=pasccah_test TEST_DB_USER=root TEST_DB_PASSWORD= npm test
+
+The tests reset archive tables and must not use a production database.
+
+Rebuild the bundled browser Blob uploader after changing `@vercel/blob`:
+
+```sh
+npm run build:blob-client
 ```
 
-The tests wipe the archive tables in that database, so point them at a scratch database.
+## Repository layout
 
-The Blob uploader used by the dashboard is pre-bundled in [`vendor/vercel-blob-client.js`](vendor/vercel-blob-client.js). Rebuild it with `npm run build:blob-client` after upgrading `@vercel/blob`.
+```text
+api/                 Vercel API functions
+lib/                 Database, auth, HTTP, seed, and Blob helpers
+admin/               Login and dashboard pages
+Archives/            Province archive pages
+Map/                 Province map
+About Us/            About page
+* Artifacts/         Province artifact detail pages
+* Values/            Province cultural-value detail pages
+3D ASSETS/           Bundled artifact models
+3D ASSETS VALUES/    Bundled cultural-value models
+CORDI MAP ASSETS/    Map and province images
+AUDIOASSETS/         Bundled audio
+scripts/             Upload bundle build and model migration utilities
+test/                Node API integration tests
+vendor/              Pre-bundled browser Blob uploader
+```
 
-## Test the deployment
+## Deployment notes
 
-1. Public home page and a province archive page load their records.
-2. `/admin/` redirects to the login page when logged out; a wrong password is rejected; the right one opens the dashboard.
-3. Add, edit, delete, and **Undo delete** a temporary item. Confirm it in the public archive and viewer within a few seconds.
-4. Upload a `.glb` (try one close to 100 MB), add a viewer section and a hotspot, save, and confirm the model and hotspot appear in the viewer.
-5. Log out, then confirm `/admin/` sends you back to the login page.
-
-## Troubleshooting
-
-- **`/api/health` returns an error:** check the `DB_*` values and `DB_SSL`, and that your database provider allows connections from Vercel (some need an "allow all IPs" rule).
-- **`The archive_state table is not initialized`:** run `schema.sql` in the database named by `DB_NAME`.
-- **Login says it is not configured:** all of `PASCCAH_ADMIN_USERNAME`, `PASCCAH_ADMIN_PASSWORD`, and a 32+ character `SESSION_SECRET` must be set, then redeploy.
-- **Model upload says storage is not configured:** connect a Blob store to the project so `BLOB_READ_WRITE_TOKEN` exists, then redeploy.
-- **Upload fails right away:** the dashboard checks the file first. It must be a valid GLB 2.0 file of 100 MB or less.
-- **Admin sent back to login unexpectedly:** sessions last 8 hours, and changing the admin password or `SESSION_SECRET` ends them.
-- **Function errors:** open the deployment's **Logs** in Vercel; the API returns a generic message and logs the real error there.
-
-## Known limits
-
-- Logout clears the browser cookie but cannot revoke a copied one; sessions simply expire after 8 hours (or when the password/secret changes).
-- Failed logins are slowed by a short delay, not locked out, because serverless instances share no memory.
-- GLB validation now happens in the browser before upload, since the server never receives the file. Only admins can upload, and the token limits files to `.glb` under 100 MB.
+- Public archive and viewer pages poll for updates.
+- A failed login is delayed, but serverless instances do not share attempt counters.
+- Logout clears only the browser cookie; a copied session expires instead of being revoked immediately.
+- Blob validation in the browser does not replace server-side upload-token restrictions.
+- Archive writes use transactions and retain at most one deleted record for undo.
