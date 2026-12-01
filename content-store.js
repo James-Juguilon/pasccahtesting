@@ -234,6 +234,7 @@
         } else {
           media.className = 'hotspot-media';
           media.controls = true;
+          media.setAttribute('playsinline', '');
           label.append(media);
           media.addEventListener('click', (event) => event.stopPropagation());
         }
