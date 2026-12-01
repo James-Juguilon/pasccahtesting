@@ -3,6 +3,7 @@ import { requireAdmin } from '../lib/auth.js';
 import {
   ApiError, readJsonBody, requireSameOrigin, route, sendJson,
 } from '../lib/http.js';
+import { deleteBlobs, findOrphanedBlobs } from '../lib/blob-cleanup.js';
 import { normalizeRecord } from '../lib/normalize.js';
 import { getSeed } from '../lib/seed.js';
 import {
@@ -108,9 +109,13 @@ export default route(async (req, res) => {
     });
   } else if (method === 'POST' || method === 'PUT') {
     const record = normalizeRecord(body, seed.byId, allowModel);
+    let orphanedModels = [];
     response = await withTransaction(pool, async (connection) => {
       const state = await readState(connection, true);
-      const [existing] = await connection.execute('SELECT 1 FROM archive_items WHERE id = ? FOR UPDATE', [record.id]);
+      const [existing] = await connection.execute(
+        'SELECT model_path FROM archive_items WHERE id = ? FOR UPDATE',
+        [record.id],
+      );
       const recordExists = existing.length > 0;
       if (method === 'POST') {
         if (recordExists) throw new ApiError('An archive item with this ID already exists.', 409);
@@ -118,6 +123,12 @@ export default route(async (req, res) => {
       } else {
         if (!recordExists) throw new ApiError('Archive item not found.', 404);
         await updateRecord(connection, record);
+        // A replaced model is no longer needed, unless another item or the undo record uses it.
+        orphanedModels = await findOrphanedBlobs(
+          connection,
+          [existing[0].model_path],
+          [parseUndoRecord(state)?.modelPath],
+        );
       }
       await writeState(connection, {
         initialized: true,
@@ -126,13 +137,15 @@ export default route(async (req, res) => {
       });
       return { record };
     });
+    await deleteBlobs(orphanedModels);
   } else {
     const { id } = body;
     if (typeof id !== 'string') {
       throw new ApiError('A valid item ID is required.', 400);
     }
+    let orphanedModels = [];
     response = await withTransaction(pool, async (connection) => {
-      await readState(connection, true);
+      const state = await readState(connection, true);
       const [deletedRecord] = await loadRecords(connection, id);
       if (!deletedRecord) throw new ApiError('Archive item not found.', 404);
       await deleteRecord(connection, id);
@@ -141,8 +154,16 @@ export default route(async (req, res) => {
         legacyImportAllowed: false,
         undoRecord: JSON.stringify(deletedRecord),
       });
+      // The newly deleted item stays restorable, so its model is kept. The previous undo
+      // record is being replaced for good, so its model can go if nothing else uses it.
+      orphanedModels = await findOrphanedBlobs(
+        connection,
+        [parseUndoRecord(state)?.modelPath],
+        [deletedRecord.modelPath],
+      );
       return { record: deletedRecord };
     });
+    await deleteBlobs(orphanedModels);
   }
 
   sendJson(res, 200, response);

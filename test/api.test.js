@@ -18,6 +18,7 @@ const { getPool, closePool } = await import('../lib/db.js');
 const { resetInitializedCache } = await import('../lib/archive-db.js');
 const { sameOriginRequest, readJsonBody } = await import('../lib/http.js');
 const { isBlobModelUrl } = await import('../lib/normalize.js');
+const { setBlobDeleter } = await import('../lib/blob-cleanup.js');
 const handlers = {
   archive: (await import('../api/archive.js')).default,
   login: (await import('../api/login.js')).default,
@@ -300,6 +301,54 @@ describe('archive CRUD', () => {
     assert.equal(again.json.error, 'There is no recent deletion to undo.');
     const missing = await call('/api/archive', { method: 'DELETE', body: { id: 'item-nope' } });
     assert.equal(missing.status, 404);
+  });
+
+  describe('unused Blob models are removed', () => {
+    const BLOB_URL_2 = 'https://teststore.public.blob.vercel-storage.com/models/other-XyZ789.glb';
+    const BLOB_URL_3 = 'https://teststore.public.blob.vercel-storage.com/models/third-Qw1234.glb';
+    let deletedUrls;
+    beforeEach(() => {
+      deletedUrls = [];
+      setBlobDeleter(async (urls) => { deletedUrls.push(...urls); });
+    });
+    after(() => setBlobDeleter(null));
+
+    it('deletes the old file when an item model is replaced', async () => {
+      await call('/api/archive', { method: 'POST', body: sampleRecord() });
+      const result = await call('/api/archive', { method: 'PUT', body: sampleRecord({ modelPath: BLOB_URL_2 }) });
+      assert.equal(result.status, 200);
+      assert.deepEqual(deletedUrls, [BLOB_URL]);
+    });
+
+    it('keeps a file that another item still uses', async () => {
+      await call('/api/archive', { method: 'POST', body: sampleRecord() });
+      await call('/api/archive', { method: 'POST', body: sampleRecord({ id: 'item-test-2', name: 'Second' }) });
+      await call('/api/archive', { method: 'PUT', body: sampleRecord({ modelPath: BLOB_URL_2 }) });
+      assert.deepEqual(deletedUrls, []);
+    });
+
+    it('keeps a deleted item\'s file while undo is possible, then removes it', async () => {
+      await call('/api/archive', { method: 'POST', body: sampleRecord() });
+      await call('/api/archive', { method: 'POST', body: sampleRecord({ id: 'item-test-2', name: 'Second', modelPath: BLOB_URL_2 }) });
+
+      await call('/api/archive', { method: 'DELETE', body: { id: 'item-test-1' } });
+      assert.deepEqual(deletedUrls, []);
+
+      // Deleting another item replaces the undo record, so the first item's file is released.
+      await call('/api/archive', { method: 'DELETE', body: { id: 'item-test-2' } });
+      assert.deepEqual(deletedUrls, [BLOB_URL]);
+    });
+
+    it('never deletes bundled models and survives a failing delete', async () => {
+      const bundled = (await call('/api/archive')).json.records[0];
+      await call('/api/archive', { method: 'PUT', body: { ...bundled, modelPath: '', hotspots: [] } });
+      await call('/api/archive', { method: 'DELETE', body: { id: bundled.id } });
+      await call('/api/archive', { method: 'POST', body: sampleRecord({ modelPath: BLOB_URL_3 }) });
+      setBlobDeleter(async () => { throw new Error('blob down'); });
+      const result = await call('/api/archive', { method: 'PUT', body: sampleRecord({ modelPath: '', hotspots: [] }) });
+      assert.equal(result.status, 200);
+      assert.deepEqual(deletedUrls, []);
+    });
   });
 
   it('blocks legacy browser-data migration once the archive has been edited', async () => {
