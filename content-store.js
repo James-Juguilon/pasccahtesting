@@ -224,14 +224,15 @@
       let media;
       if (type === 'audio' || type === 'video') {
         media = document.createElement(type);
-        media.className = 'hotspot-media';
         media.preload = 'none';
         media.src = hotspot.mediaUrl;
         if (type === 'audio') {
+          media.className = 'hotspot-audio';
           media.hidden = true;
           media.setAttribute('aria-hidden', 'true');
           root.append(media);
         } else {
+          media.className = 'hotspot-media';
           media.controls = true;
           label.append(media);
           media.addEventListener('click', (event) => event.stopPropagation());

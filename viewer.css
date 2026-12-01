@@ -258,6 +258,10 @@ body {
   display: none;
 }
 
+.hotspot-audio[hidden] {
+  display: none;
+}
+
 .model-hotspot:focus-visible,
 .hotspot-marker:focus-visible,
 .ar-button:focus-visible,
