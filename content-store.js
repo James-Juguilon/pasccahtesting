@@ -225,11 +225,17 @@
       if (type === 'audio' || type === 'video') {
         media = document.createElement(type);
         media.className = 'hotspot-media';
-        media.controls = true;
         media.preload = 'none';
         media.src = hotspot.mediaUrl;
-        label.append(media);
-        media.addEventListener('click', (event) => event.stopPropagation());
+        if (type === 'audio') {
+          media.hidden = true;
+          media.setAttribute('aria-hidden', 'true');
+          root.append(media);
+        } else {
+          media.controls = true;
+          label.append(media);
+          media.addEventListener('click', (event) => event.stopPropagation());
+        }
       }
 
       button.append(marker);
