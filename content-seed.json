@@ -6,7 +6,7 @@
     "province": "Abra",
     "category": "Artifact",
     "description": "A traditional container used to carry crops, tools, and other supplies.",
-    "detailUrl": "Abra Artifacts/abra-pasiking.html",
+    "detailUrl": "Archive/Abra/Artifacts/abra-pasiking.html",
     "modelPath": "3D ASSETS/abra-pasiking.glb"
   },
   {
@@ -16,7 +16,7 @@
     "province": "Abra",
     "category": "Artifact",
     "description": "Traditional beaded arm ornaments worn by women during formal occasions.",
-    "detailUrl": "Abra Artifacts/abra-tinali.html",
+    "detailUrl": "Archive/Abra/Artifacts/abra-tinali.html",
     "modelPath": "3D ASSETS/abra-tinali.glb"
   },
   {
@@ -26,7 +26,7 @@
     "province": "Abra",
     "category": "Value",
     "description": "A traditional practice of mutual help and cooperation among community members, emphasizing the importance of working together, sharing responsibilities, and supporting one another during difficult tasks.",
-    "detailUrl": "Abra Values/abra-innaluyon.html",
+    "detailUrl": "Archive/Abra/Values/abra-innaluyon.html",
     "modelPath": "3D ASSETS VALUES/abra-innaluyon.glb"
   },
   {
@@ -36,7 +36,7 @@
     "province": "Apayao",
     "category": "Artifact",
     "description": "A traditional bamboo flute used to produce music during cultural activities.",
-    "detailUrl": "Apayao Artifacts/apayao-tongali.html",
+    "detailUrl": "Archive/Apayao/Artifacts/apayao-tongali.html",
     "modelPath": "3D ASSETS/apayao-tongali.glb"
   },
   {
@@ -46,7 +46,7 @@
     "province": "Apayao",
     "category": "Artifact",
     "description": "A traditional curved-blade tool used for farming and other daily tasks.",
-    "detailUrl": "Apayao Artifacts/apayao-aliwa.html",
+    "detailUrl": "Archive/Apayao/Artifacts/apayao-aliwa.html",
     "modelPath": "3D ASSETS/apayao-aliwa.glb"
   },
   {
@@ -56,7 +56,7 @@
     "province": "Apayao",
     "category": "Value",
     "description": "A traditional Isnag intertribal peace pact and conflict resolution system that promotes peaceful relationships, cooperation, and unity among communities through the guidance of respected elders.",
-    "detailUrl": "Apayao Values/apayao-palnah.html",
+    "detailUrl": "Archive/Apayao/Values/apayao-palnah.html",
     "modelPath": "3D ASSETS VALUES/apayao-palnah.glb"
   },
   {
@@ -66,7 +66,7 @@
     "province": "Benguet",
     "category": "Artifact",
     "description": "A traditional drum played during dances, ceremonies, and celebrations.",
-    "detailUrl": "Benguet Artifacts/benguet-solibao.html",
+    "detailUrl": "Archive/Benguet/Artifacts/benguet-solibao.html",
     "modelPath": "3D ASSETS/benguet-solibao.glb"
   },
   {
@@ -76,7 +76,7 @@
     "province": "Benguet",
     "category": "Artifact",
     "description": "A traditional basket used to carry crops across mountain trails.",
-    "detailUrl": "Benguet Artifacts/benguet-kayabang.html",
+    "detailUrl": "Archive/Benguet/Artifacts/benguet-kayabang.html",
     "modelPath": "3D ASSETS/benguet-kayabang.glb"
   },
   {
@@ -86,7 +86,7 @@
     "province": "Benguet",
     "category": "Value",
     "description": "A traditional food-offering ritual associated with ancestral remembrance and spiritual appeasement.",
-    "detailUrl": "Benguet Values/benguet-atang.html",
+    "detailUrl": "Archive/Benguet/Values/benguet-atang.html",
     "modelPath": "3D ASSETS VALUES/Benguet-Atang.glb"
   },
   {
@@ -96,7 +96,7 @@
     "province": "Ifugao",
     "category": "Artifact",
     "description": "A traditional shell belt worn by elite Ifugao men during special occasions.",
-    "detailUrl": "Ifugao Artifacts/ifugao-ginuttu.html",
+    "detailUrl": "Archive/Ifugao/Artifacts/ifugao-ginuttu.html",
     "modelPath": "3D ASSETS/ifugao-ginuttu.glb"
   },
   {
@@ -106,7 +106,7 @@
     "province": "Ifugao",
     "category": "Artifact",
     "description": "A carved wooden figure associated with rice harvests and protection.",
-    "detailUrl": "Ifugao Artifacts/ifugao-bulul.html",
+    "detailUrl": "Archive/Ifugao/Artifacts/ifugao-bulul.html",
     "modelPath": "3D ASSETS/ifugao-bulul.glb"
   },
   {
@@ -116,7 +116,7 @@
     "province": "Ifugao",
     "category": "Value",
     "description": "A traditional concept of ancestral counsel and moral responsibility, emphasizing the importance of following the wisdom, instructions, and customs passed down by elders and ancestors.",
-    "detailUrl": "Ifugao Values/ifugao-tugun.html",
+    "detailUrl": "Archive/Ifugao/Values/ifugao-tugun.html",
     "modelPath": "3D ASSETS VALUES/ifugao-tugun.glb"
   },
   {
@@ -126,7 +126,7 @@
     "province": "Kalinga",
     "category": "Artifact",
     "description": "A traditional head axe historically used by Cordilleran warriors.",
-    "detailUrl": "Kalinga Artifacts/kalinga-sinawit.html",
+    "detailUrl": "Archive/Kalinga/Artifacts/kalinga-sinawit.html",
     "modelPath": "3D ASSETS/kalinga-sinawit.glb"
   },
   {
@@ -136,7 +136,7 @@
     "province": "Kalinga",
     "category": "Artifact",
     "description": "Handmade clay vessels used to store water and traditional beverages.",
-    "detailUrl": "Kalinga Artifacts/kalinga-immoso.html",
+    "detailUrl": "Archive/Kalinga/Artifacts/kalinga-immoso.html",
     "modelPath": "3D ASSETS/kalinga-immoso.glb"
   },
   {
@@ -146,7 +146,7 @@
     "province": "Kalinga",
     "category": "Value",
     "description": "A traditional cultural belief that discourages individuals from committing wrongful or prohibited actions due to their possible consequences.",
-    "detailUrl": "Kalinga Values/kalinga-paniyew.html",
+    "detailUrl": "Archive/Kalinga/Values/kalinga-paniyew.html",
     "modelPath": "3D ASSETS VALUES/kalinga-paniyew.glb"
   },
   {
@@ -156,7 +156,7 @@
     "province": "Mountain Province",
     "category": "Artifact",
     "description": "A traditional necklace made from boar tusks or shell ornaments.",
-    "detailUrl": "Mountain Province Artifacts/mountain-province-baoya.html",
+    "detailUrl": "Archive/Mountain Province/Artifacts/mountain-province-baoya.html",
     "modelPath": "3D ASSETS/mt.province-baoya.glb"
   },
   {
@@ -166,7 +166,7 @@
     "province": "Mountain Province",
     "category": "Artifact",
     "description": "A traditional wooden shield used for defense in combat.",
-    "detailUrl": "Mountain Province Artifacts/mountain-province-kalasag.html",
+    "detailUrl": "Archive/Mountain Province/Artifacts/mountain-province-kalasag.html",
     "modelPath": "3D ASSETS/mt.province-kalasag.glb"
   },
   {
@@ -176,7 +176,7 @@
     "province": "Mountain Province",
     "category": "Value",
     "description": "A traditional Kankanaey expression of hope and perseverance, emphasizing the acceptance of hardship and the belief that difficulties can eventually be overcome.",
-    "detailUrl": "Mountain Province Values/mountain-province-kasiyana.html",
+    "detailUrl": "Archive/Mountain Province/Values/mountain-province-kasiyana.html",
     "modelPath": "3D ASSETS VALUES/mt.province-kasiyana.glb"
   }
 ]

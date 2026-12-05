@@ -131,7 +131,7 @@ describe('database + first-run import', () => {
       category: 'Artifact',
       description: 'A traditional container used to carry crops, tools, and other supplies.',
       viewerSections: [],
-      detailUrl: 'Abra Artifacts/abra-pasiking.html',
+      detailUrl: 'Archive/Abra/Artifacts/abra-pasiking.html',
       modelPath: '3D ASSETS/abra-pasiking.glb',
       hotspots: [],
     });
@@ -226,7 +226,7 @@ describe('archive CRUD', () => {
     });
     const created = await call('/api/archive', { method: 'POST', body: record });
     assert.equal(created.status, 200);
-    assert.equal(created.json.record.detailUrl, 'item-viewer.html?id=item-test-1');
+    assert.equal(created.json.record.detailUrl, 'Archive/item-viewer.html?id=item-test-1');
     const state = (await call('/api/archive')).json;
     assert.equal(state.records.length, 19);
     assert.equal(state.legacyImportAllowed, false);

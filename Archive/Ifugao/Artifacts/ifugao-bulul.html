@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulul | PASCCAH</title>
+  <link rel="stylesheet" href="../../viewer.css" />
+</head>
+<body>
+  <aside class="info-sidebar">
+    <a href="../index.html" class="back-link">← Back to Ifugao Archive</a>
+    <h1>Bulul</h1>
+    <div class="meta-item">Traditional Sculpture</div>
+    <div class="content-section">
+
+      <section class="viewer-instructions">
+        <h2>Interactive Viewer Controls</h2>
+          <ul>
+            <li><strong>View in AR:</strong> Select “View in AR” (<i>Available only on a mobile device</i>).</li>
+            <li><strong>Rotate:</strong> Drag with your mouse (<i>Left Click</i>) or finger.</li>
+            <li><strong>Move Camera:</strong> Drag with your mouse (<i>Right Click</i>) or two fingers.</li>
+            <li><strong>Zoom:</strong> Scroll, pinch, or use the zoom gesture.</li>
+            <li><strong>Hotspots:</strong> Select the numbered points on the artifact.</li>
+          </ul>
+      </section>
+      <br>
+      <p>
+        <strong>Agricultural and Ritual Purpose</strong>: Placed inside rice granaries (alang) and homes to protect stored rice, encourage good harvests, and guard against pests or theft. It is also used in sacred rituals led by traditional priests (mumbaki).
+      </p>
+      <p>
+        <strong>Materials Used</strong>: Carved mainly from hardwoods such as narra, ipil, or tree fern (gulgul). The figures are shaped into simple human forms and may darken over time from smoke and ritual offerings.
+      </p>
+
+      <br>
+
+      <p>
+        <strong>References</strong>:
+      </p>
+      <p>
+        National Museum of the Philippines. (2022, November 30). Bulul and the Socio-Cultural Significance of Rice – National Museum. https://www.nationalmuseum.gov.ph/2022/11/30/bulul-and-the-socio-cultural-significance-of-rice/
+      </p>
+    </div>
+  </aside>
+
+  <main class="viewer-container" id="viewer-container">
+
+    <model-viewer
+      id="artifact-viewer"
+      src="../../../3D%20ASSETS/ifugao-bulul.glb"
+      alt="3D model of Bulul"
+      camera-controls
+      touch-action="pan-y"
+      auto-rotate
+      ar
+      ar-modes="webxr scene-viewer quick-look"
+      ar-scale="auto"
+      shadow-intensity="1"
+      exposure="1"
+      interaction-prompt="auto"
+      loading="eager">
+      <button class="model-hotspot" slot="hotspot-head" data-position="0 0.2 0.07" data-normal="0 1 0" aria-label="Head and Facial Features detail">
+        <span class="hotspot-number">1</span><span class="hotspot-label"><strong>Head and Facial Features</strong> — The Bulul features simplified human facial characteristics, including prominent eyes, a defined nose, and carved ears, reflecting traditional Ifugao woodcarving styles.</span>
+      </button>
+      <button class="model-hotspot" slot="hotspot-knees" data-position="0.05 -0.005 0.07" data-normal="0 0 1" aria-label="Squatting Position detail">
+        <span class="hotspot-number">2</span><span class="hotspot-label"><strong>Squatting Position</strong> — The Bulul is commonly depicted in a seated or squatting position, with its knees raised toward its chest. This posture is a recognizable feature of traditional Ifugao Bulul figures.</span>
+      </button>
+      <button class="model-hotspot" slot="hotspot-back" data-position="0 0.015 -0.073" data-normal="0 1 0" aria-label="Rounded base detail">
+        <span class="hotspot-number">3</span><span class="hotspot-label"><strong>Wooden Material</strong> — Traditionally carved from wood such as narra, ipil, or tree fern, Bulul figures may develop darker surfaces over time due to smoke and ritual offerings.</span>
+      </button>
+      <button class="model-hotspot" slot="hotspot-base" data-position="0 -0.2 0.1" data-normal="0 1 0" aria-label="Carved Base detail">
+        <span class="hotspot-number">4</span><span class="hotspot-label"><strong>Carved Base</strong> — The carved wooden base provides support and stability to the figure. In this example, it forms part of the sculpture and allows the Bulul to stand upright.</span>
+      </button>
+      <button class="ar-button" slot="ar-button">View in AR</button>
+      <div class="model-loading" slot="progress-bar">Loading 3D model…</div>
+    </model-viewer>
+    <button class="fullscreen-btn" id="fullscreen-btn" type="button">Toggle Fullscreen</button>
+  </main>
+
+
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js"></script>
+  <script type="module" src="../../viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalasag | PASCCAH</title>
+  <link rel="stylesheet" href="../../viewer.css" />
+</head>
+<body>
+  <aside class="info-sidebar">
+    <a href="../index.html" class="back-link">← Back to Mountain Province Archive</a>
+    <h1>Kalasag</h1>
+    <div class="meta-item">Traditional Shield</div>
+    <div class="content-section">
+
+      <section class="viewer-instructions">
+        <h2>Interactive Viewer Controls</h2>
+          <ul>
+            <li><strong>View in AR:</strong> Select “View in AR” (<i>Available only on a mobile device</i>).</li>
+            <li><strong>Rotate:</strong> Drag with your mouse (<i>Left Click</i>) or finger.</li>
+            <li><strong>Move Camera:</strong> Drag with your mouse (<i>Right Click</i>) or two fingers.</li>
+            <li><strong>Zoom:</strong> Scroll, pinch, or use the zoom gesture.</li>
+            <li><strong>Hotspots:</strong> Select the numbered points on the artifact.</li>
+          </ul>
+      </section>
+
+      <br>
+      <p>
+        <strong>Tactical Purpose:</strong> Used as a defensive shield against enemy weapons such as spears and axes. Its pointed prongs could also help trip, pin, or restrain opponents during close combat.
+      </p>
+      <p>
+        <strong>Materials Used:</strong> Carved from lightweight native hardwoods such as dapdap, polay, or sablang. The shield is reinforced with woven rattan (uway) bands and coated with dark resin for added strength and protection.
+      </p>
+
+      <br>
+
+      <p>
+        <strong>References</strong>:
+      </p>
+      <p>
+        Mallari, P. G. S. (2018, May 8). Kalasag: The Filipino War Shield - FMA Pulse. FMA Pulse. https://fmapulse.com/fma-corner/fma-corner-kalasag-filipino-war-shield/
+      </p>
+    </div>
+  </aside>
+
+  <main class="viewer-container" id="viewer-container">
+
+    <model-viewer
+      id="artifact-viewer"
+      src="../../../3D%20ASSETS/mt.province-kalasag.glb"
+      alt="3D model of Kalasag"
+      camera-controls
+      touch-action="pan-y"
+      auto-rotate
+      ar
+      ar-modes="webxr scene-viewer quick-look"
+      ar-scale="auto"
+      shadow-intensity="1"
+      exposure="1"
+      interaction-prompt="auto"
+      loading="eager">
+      <button class="model-hotspot" slot="hotspot-prongs" data-position="0 0.5 -0.025" data-normal="0 0 -1" aria-label="Pointed Prongs detail">
+        <span class="hotspot-number">1</span><span class="hotspot-label"><strong>Pointed Prongs</strong> — The Kalasag features pointed wooden prongs at both ends, which could be used to trap, pin, or restrain an opponent's weapons during close combat.</span>
+      </button>
+      <button class="model-hotspot" slot="hotspot-body" data-position="0.1 0.16 0.015" data-normal="0 0 -1" aria-label="Wooden Body detail">
+        <span class="hotspot-number">2</span><span class="hotspot-label"><strong>Wooden Body
+        </strong> — The shield is traditionally carved from native hardwood, providing a sturdy defensive surface against weapons such as spears and axes while remaining manageable during combat.</span>
+      </button>
+      <button class="model-hotspot" slot="hotspot-handle" data-position="0 0.015 -0.015" data-normal="0 0 1" aria-label="Wooden Handle detail">
+        <span class="hotspot-number">3</span><span class="hotspot-label"><strong>Wooden Handle</strong> — The handle allows the warrior to firmly grip and maneuver the Kalasag during combat, providing better control when blocking or deflecting incoming attacks.</span>
+      </button>
+      <button class="ar-button" slot="ar-button">View in AR</button>
+      <div class="model-loading" slot="progress-bar">Loading 3D model…</div>
+    </model-viewer>
+    <button class="fullscreen-btn" id="fullscreen-btn" type="button">Toggle Fullscreen</button>
+  </main>
+
+
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js"></script>
+  <script type="module" src="../../viewer.js"></script>
+</body>
+</html>

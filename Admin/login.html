@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#D95F16" />
+  <title>Admin login | PASCCAH</title>
+  <link rel="stylesheet" href="/Admin/admin.css" />
+</head>
+<body class="login-page">
+  <header class="login-header">
+    <a class="login-brand" href="/" aria-label="PASCCAH home">
+      <img src="/LOGO%20ASSETS/pasccah_icon.png" alt="" aria-hidden="true" />
+      <span>PASCCAH</span>
+    </a>
+    <a class="login-home-link" href="/">Back to public site</a>
+  </header>
+  <main class="login-main">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-visual">
+        <div class="login-visual-copy">
+          <h1>Preserve, Access, Share,<br />Cordilleran Cultures and Heritages</h1>
+          <p>Help care for the stories, traditions, and artifacts of the Cordillera.</p>
+        </div>
+        <img src="/CORDI%20MAP%20ASSETS/Cordillera_Map_Admin.png" alt="" aria-hidden="true" />
+      </div>
+      <div class="login-form-panel">
+        <p class="eyebrow">PRIVATE ADMINISTRATION</p>
+        <h2 id="login-title">Welcome back</h2>
+        <p class="login-subtitle">Sign in to manage the PASCCAH collection.</p>
+        <p id="login-error" class="feedback error" role="alert" hidden></p>
+        <form id="login-form" action="/Admin/login.html" method="post">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required />
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <button class="button primary login-submit" type="submit" id="login-button">Log in</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="/Admin/login.js"></script>
+</body>
+</html>

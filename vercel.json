@@ -5,9 +5,42 @@
     }
   },
   "rewrites": [
-    { "source": "/api.php", "destination": "/api/archive" }
+    { "source": "/", "destination": "/Home/" },
+    { "source": "/api.php", "destination": "/api/archive" },
+    { "source": "/item-viewer.html", "destination": "/Archive/item-viewer.html" },
+    { "source": "/item-viewer.js", "destination": "/Archive/item-viewer.js" },
+    { "source": "/viewer.css", "destination": "/Archive/viewer.css" },
+    { "source": "/viewer.js", "destination": "/Archive/viewer.js" },
+    { "source": "/Archives/archive.css", "destination": "/Archive/archive.css" },
+    { "source": "/Archives/archive.js", "destination": "/Archive/archive.js" }
   ],
   "redirects": [
-    { "source": "/admin/login.php", "destination": "/admin/login.html", "permanent": false }
+    { "source": "/index.html", "destination": "/", "permanent": false },
+    { "source": "/home.css", "destination": "/Home/home.css", "permanent": false },
+    { "source": "/admin.html", "destination": "/Admin/", "permanent": false },
+    { "source": "/admin/login.php", "destination": "/Admin/login.html", "permanent": false },
+    { "source": "/admin.css", "destination": "/Admin/admin.css", "permanent": false },
+    { "source": "/admin.js", "destination": "/Admin/admin.js", "permanent": false },
+    { "source": "/admin", "destination": "/Admin/", "permanent": false },
+    { "source": "/admin/", "destination": "/Admin/", "permanent": false },
+    { "source": "/admin/:path*", "destination": "/Admin/:path*", "permanent": false },
+    { "source": "/Archives/abra-archive.html", "destination": "/Archive/Abra/", "permanent": false },
+    { "source": "/Archives/apayao-archive.html", "destination": "/Archive/Apayao/", "permanent": false },
+    { "source": "/Archives/benguet-archive.html", "destination": "/Archive/Benguet/", "permanent": false },
+    { "source": "/Archives/ifugao-archive.html", "destination": "/Archive/Ifugao/", "permanent": false },
+    { "source": "/Archives/kalinga-archive.html", "destination": "/Archive/Kalinga/", "permanent": false },
+    { "source": "/Archives/mountain-province-archive.html", "destination": "/Archive/Mountain%20Province/", "permanent": false },
+    { "source": "/Abra%20Artifacts/:path*", "destination": "/Archive/Abra/Artifacts/:path*", "permanent": false },
+    { "source": "/Abra%20Values/:path*", "destination": "/Archive/Abra/Values/:path*", "permanent": false },
+    { "source": "/Apayao%20Artifacts/:path*", "destination": "/Archive/Apayao/Artifacts/:path*", "permanent": false },
+    { "source": "/Apayao%20Values/:path*", "destination": "/Archive/Apayao/Values/:path*", "permanent": false },
+    { "source": "/Benguet%20Artifacts/:path*", "destination": "/Archive/Benguet/Artifacts/:path*", "permanent": false },
+    { "source": "/Benguet%20Values/:path*", "destination": "/Archive/Benguet/Values/:path*", "permanent": false },
+    { "source": "/Ifugao%20Artifacts/:path*", "destination": "/Archive/Ifugao/Artifacts/:path*", "permanent": false },
+    { "source": "/Ifugao%20Values/:path*", "destination": "/Archive/Ifugao/Values/:path*", "permanent": false },
+    { "source": "/Kalinga%20Artifacts/:path*", "destination": "/Archive/Kalinga/Artifacts/:path*", "permanent": false },
+    { "source": "/Kalinga%20Values/:path*", "destination": "/Archive/Kalinga/Values/:path*", "permanent": false },
+    { "source": "/Mountain%20Province%20Artifacts/:path*", "destination": "/Archive/Mountain%20Province/Artifacts/:path*", "permanent": false },
+    { "source": "/Mountain%20Province%20Values/:path*", "destination": "/Archive/Mountain%20Province/Values/:path*", "permanent": false }
   ]
 }

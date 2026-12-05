@@ -20,15 +20,15 @@ Vercel Node.js API functions (/api)
 
 | Component | Location | Responsibility |
 | --- | --- | --- |
-| Public site | [`index.html`](index.html), [`Map/`](Map), [`Archives/`](Archives), and province detail folders | Static browsing and navigation |
+| Public site | [`Home/`](Home), [`Map/`](Map), [`About Us/`](About%20Us), and [`Archive/`](Archive) | Static browsing and navigation |
 | Shared archive client | [`content-store.js`](content-store.js) | Fetches `/api/archive`, resolves model paths, and handles upload, migration, and viewer rendering helpers |
-| Province archives | [`Archives/archive.js`](Archives/archive.js) | Displays artifacts and cultural values and refreshes them from the API |
-| 3D viewer | [`item-viewer.html`](item-viewer.html), [`item-viewer.js`](item-viewer.js) | Loads item metadata, models, viewer sections, and hotspots |
+| Province archives | [`Archive/archive.js`](Archive/archive.js) | Displays artifacts and cultural values and refreshes them from the API |
+| 3D viewer | [`Archive/item-viewer.html`](Archive/item-viewer.html), [`Archive/item-viewer.js`](Archive/item-viewer.js) | Loads item metadata, models, viewer sections, and hotspots |
 | API functions | [`api/`](api) | Archive CRUD, login/logout/session, Blob upload tokens, and health checks |
 | Server helpers | [`lib/`](lib) | Database pools, archive queries, authentication, validation, HTTP responses, seeding, and Blob cleanup |
 | Database schema | [`schema.sql`](schema.sql) | Creates the archive tables |
 | Seed data | [`content-seed.json`](content-seed.json) | Supplies the initial 18 records |
-| Admin interface | [`admin/`](admin), [`admin.css`](admin.css), [`admin.js`](admin.js) | Manages records, models, viewer sections, and hotspots |
+| Admin interface | [`Admin/`](Admin) | Manages records, models, viewer sections, and hotspots |
 | Bundled models | [`3D ASSETS/`](3D%20ASSETS), [`3D ASSETS VALUES/`](3D%20ASSETS%20VALUES) | Repository-hosted GLB models |
 | Other assets | [`CORDI MAP ASSETS/`](CORDI%20MAP%20ASSETS), [`LOGO ASSETS/`](LOGO%20ASSETS), [`AUDIOASSETS/`](AUDIOASSETS) | Maps, branding, and audio |
 
@@ -74,7 +74,7 @@ The database uses `utf8mb4` and `InnoDB`. Hotspots and sections are deleted or r
 
 Write endpoints require an authenticated session and a same-origin `Origin` header. Sessions last eight hours and are invalidated when the admin password or `SESSION_SECRET` changes.
 
-[`vercel.json`](vercel.json) provides compatibility routes for `/api.php` and `/admin/login.php`.
+[`vercel.json`](vercel.json) provides compatibility routes for `/api.php`, previous admin/archive paths, and the root homepage.
 
 ## Initialization
 
@@ -134,7 +134,7 @@ Copy [`.env.example`](.env.example) to `.env.local` for local development. Add t
 6. Verify:
    - `/api/health` returns `{"ok":true}`
    - `/api/archive` returns 18 seed records on a fresh database
-   - `/admin/login.html` opens the login page
+   - `/Admin/login.html` opens the login page
 
 ## Local development
 
@@ -171,12 +171,17 @@ npm run build:blob-client
 ```text
 api/                 Vercel API functions
 lib/                 Database, auth, HTTP, seed, and Blob helpers
-admin/               Login and dashboard pages
-Archives/            Province archive pages
+Home/                Public homepage
+Admin/               Login and dashboard pages
+Archive/             Shared archive/viewer code and province folders
+  Abra/              Province index, Artifacts/, and Values/
+  Apayao/            Province index, Artifacts/, and Values/
+  Benguet/           Province index, Artifacts/, and Values/
+  Ifugao/            Province index, Artifacts/, and Values/
+  Kalinga/           Province index, Artifacts/, and Values/
+  Mountain Province/ Province index, Artifacts/, and Values/
 Map/                 Province map
 About Us/            About page
-* Artifacts/         Province artifact detail pages
-* Values/            Province cultural-value detail pages
 3D ASSETS/           Bundled artifact models
 3D ASSETS VALUES/    Bundled cultural-value models
 CORDI MAP ASSETS/    Map and province images

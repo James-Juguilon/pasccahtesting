@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Immoso | PASCCAH</title>
+  <link rel="stylesheet" href="../../viewer.css" />
+</head>
+<body>
+  <aside class="info-sidebar">
+    <a href="../index.html" class="back-link">← Back to Kalinga Archive</a>
+    <h1>Immoso</h1>
+    <div class="meta-item">Traditional Ceramic Jars</div>
+    <div class="content-section">
+
+      <section class="viewer-instructions">
+        <h2>Interactive Viewer Controls</h2>
+          <ul>
+            <li><strong>View in AR:</strong> Select “View in AR” (<i>Available only on a mobile device</i>).</li>
+            <li><strong>Rotate:</strong> Drag with your mouse (<i>Left Click</i>) or finger.</li>
+            <li><strong>Move Camera:</strong> Drag with your mouse (<i>Right Click</i>) or two fingers.</li>
+            <li><strong>Zoom:</strong> Scroll, pinch, or use the zoom gesture.</li>
+            <li><strong>Hotspots:</strong> Select the numbered points on the artifact.</li>
+          </ul>
+      </section>
+
+      <br>
+      <p>
+        <strong>Everyday Purpose:</strong> Used for collecting and storing water, fermenting and aging traditional rice or sugarcane wine (basi), and serving beverages during household and community gatherings.
+      </p>
+      <p>
+        <strong>Materials Used:</strong> Made from local earthenware clay using hand-modeling, coiling, and paddle-and-anvil techniques. The jars are polished with a smooth stone, decorated with geometric patterns, pit-fired, and coated with tree resin (dikay) for durability and water resistance.
+      </p>
+
+      <br>
+
+      <p>
+        <strong>References</strong>:
+      </p>
+      <p>
+        “6. Pottery Production and Distribution among the Kalinga: A Study of Household and Regional Organization and Differentiation” in “Ceramic Ethnoarchaeology” | University of Arizona Press. (n.d.). https://open.uapress.arizona.edu/read/fa6d6205-83f1-4ab0-b810-4a5f203c37af/section/f060a7bc-df63-4bc7-9cec-1348372ca1a9
+      </p>
+    </div>
+  </aside>
+
+  <main class="viewer-container" id="viewer-container">
+
+    <model-viewer
+      id="artifact-viewer"
+      src="../../../3D%20ASSETS/kalinga-immoso.glb"
+      alt="3D model of Immoso"
+      camera-controls
+      touch-action="pan-y"
+      auto-rotate
+      ar
+      ar-modes="webxr scene-viewer quick-look"
+      ar-scale="auto"
+      shadow-intensity="1"
+      exposure="1"
+      interaction-prompt="auto"
+      loading="eager">
+      <button class="model-hotspot" slot="hotspot-opening" data-position="0.05 0.24 0.12" data-normal="0 1 0" aria-label="Wide Opening and Rim detail">
+        <span class="hotspot-number">1</span><span class="hotspot-label"><strong>Wide Opening and Rim</strong> — The Immoso features a wide circular opening with a thickened rim, allowing liquids to be easily poured in and out of the vessel.</span>
+      </button>
+      <button class="model-hotspot" slot="hotspot-body" data-position="0.15 0.045 0.2" data-normal="0 0 1" aria-label="Clay Body detail">
+        <span class="hotspot-number">2</span><span class="hotspot-label"><strong>Clay Body</strong> — The vessel is traditionally handcrafted from local earthenware clay using techniques such as coiling and hand-modeling. Its rounded body provides space for storing water and traditional beverages.</span>
+      </button>
+      <button class="model-hotspot" slot="hotspot-bands" data-position="-0.21 0.1 0" data-normal="0 1 0" aria-label="Decorative Bands and Side Attachments detail">
+        <span class="hotspot-number">3</span><span class="hotspot-label"><strong>Decorative Bands and Side Attachments</strong> — The raised bands add texture to the vessel's surface, while the side attachments may help secure cords for handling or transporting the jar./span>
+      </button>
+      <button class="ar-button" slot="ar-button">View in AR</button>
+      <div class="model-loading" slot="progress-bar">Loading 3D model…</div>
+    </model-viewer>
+    <button class="fullscreen-btn" id="fullscreen-btn" type="button">Toggle Fullscreen</button>
+  </main>
+
+
+  <!-- To match EXT_meshopt_compression used for 3D model instead of Draco Compression-->
+  <script>
+    self.ModelViewerElement = self.ModelViewerElement || {};
+    self.ModelViewerElement.meshoptDecoderLocation =
+      'https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.js';
+  </script>
+
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js"></script>
+  <script type="module" src="../../viewer.js"></script>
+</body>
+</html>

@@ -19,7 +19,7 @@
       m4v: 'video/mp4',
     },
   };
-  const isAdminPage = window.location.pathname.replace(/\/+$/, '').startsWith('/admin');
+  const isAdminPage = window.location.pathname.replace(/\/+$/, '').startsWith('/Admin');
   const legacyStorageKey = 'pasccah.archive.records.v1';
   const models = [
     '3D ASSETS/abra-pasiking.glb',
@@ -57,7 +57,7 @@
       throw new Error(`The archive server returned an unexpected response (${response.status}).`);
     }
     if (response.status === 401 && isAdminPage) {
-      window.location.replace('/admin/login.html');
+      window.location.replace('/Admin/login.html');
     }
     if (!response.ok) {
       const error = new Error(result.error || `Archive request failed (${response.status}).`);
@@ -202,6 +202,7 @@
       root.className = 'model-hotspot api-model-hotspot';
       root.slot = `hotspot-api-${index}`;
       root.dataset.apiHotspot = '';
+      root.dataset.visibilityAttribute = 'visible';
       root.dataset.position = hotspot.position.join(' ');
       root.dataset.normal = hotspot.normal.join(' ');
       root.setAttribute('aria-label', `${hotspot.title} ${type} hotspot`);
@@ -257,6 +258,12 @@
           media.currentTime = 0;
           media.play().catch((error) => console.error(`Unable to play hotspot ${type}:`, error));
         }
+      });
+      root.addEventListener('hotspot-visibility', (event) => {
+        if (event.detail.visible) return;
+        button.classList.remove('is-expanded');
+        button.setAttribute('aria-expanded', 'false');
+        root.classList.remove('is-expanded');
       });
       modelViewer.append(root);
     });

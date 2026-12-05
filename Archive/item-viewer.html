@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Archive item | PASCCAH</title>
+  <link rel="stylesheet" href="viewer.css" />
+</head>
+<body>
+  <aside class="info-sidebar">
+    <a id="back-link" class="back-link" href="/Map/map.html">← Back to archive</a>
+    <h1 id="item-name">Archive item</h1>
+    <div id="item-subtitle" class="meta-item"></div>
+    <div class="content-section">
+      <section class="viewer-instructions">
+        <h2>Interactive Viewer Controls</h2>
+        <ul>
+          <li><strong>View in AR:</strong> Select “View in AR” (available on supported mobile devices).</li>
+          <li><strong>Rotate:</strong> Drag with your mouse or finger.</li>
+          <li><strong>Move Camera:</strong> Right-drag with your mouse or use two fingers.</li>
+          <li><strong>Zoom:</strong> Scroll, pinch, or use the zoom gesture.</li>
+        </ul>
+      </section>
+      <p id="item-description"></p>
+      <div id="viewer-sections" class="viewer-sections" hidden></div>
+    </div>
+  </aside>
+  <main class="viewer-container" id="viewer-container">
+    <model-viewer
+      id="artifact-viewer"
+      alt="3D model of archive item"
+      camera-controls
+      touch-action="pan-y"
+      auto-rotate
+      ar
+      ar-modes="webxr scene-viewer quick-look"
+      ar-scale="auto"
+      shadow-intensity="1"
+      exposure="1"
+      interaction-prompt="auto"
+      loading="eager">
+      <button class="ar-button" slot="ar-button">View in AR</button>
+      <div class="model-loading" slot="progress-bar">Loading 3D model…</div>
+    </model-viewer>
+    <p id="model-unavailable" class="model-loading" hidden>No 3D model is assigned to this item.</p>
+    <button class="fullscreen-btn" id="fullscreen-btn" type="button">Toggle Fullscreen</button>
+  </main>
+  <script>
+    self.ModelViewerElement = self.ModelViewerElement || {};
+    self.ModelViewerElement.meshoptDecoderLocation =
+      'https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.js';
+  </script>
+  <script src="../content-store.js"></script>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js"></script>
+  <script type="module" src="item-viewer.js"></script>
+</body>
+</html>
