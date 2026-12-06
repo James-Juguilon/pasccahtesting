@@ -34,8 +34,8 @@ body {
 .admin-header button { border: 0; padding: 0; background: transparent; color: #27231d; font: inherit; font-weight: 700; cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #27231d; font-weight: 700; }
 .brand img { width: 40px; height: 40px; flex: 0 0 40px; border: 2px solid #b86b43; border-radius: 50%; background: #f2eedc; object-fit: cover; }
-.brand span { font-size: .95rem; }
 .admin-header nav { display: flex; gap: 22px; }
+.brand span, .admin-header nav a, .admin-header nav button { font-size: 1rem; font-weight: 800; letter-spacing: .12em; }
 .admin-header a:hover, .admin-header a:focus-visible { text-decoration: underline; }
 .admin-header button:hover { text-decoration: underline; }
 
@@ -146,46 +146,6 @@ td:first-child { min-width: 160px; font-weight: 700; }
   flex-direction: column;
   background: radial-gradient(ellipse at 50% 35%, #F5F1DE 0, #EDE9D0 58%, #DDD7BA 100%);
 }
-
-.login-header {
-  display: flex;
-  min-height: 58px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px clamp(16px, 5vw, 48px);
-  border-bottom: 1px solid #B86B43;
-  background: #D95F16;
-}
-
-.login-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #333333;
-  font-weight: 800;
-  letter-spacing: .12em;
-  text-decoration: none;
-}
-
-.login-brand img {
-  width: 40px;
-  height: 40px;
-  border: 2px solid #B86B43;
-  border-radius: 50%;
-  background: #EDE9D0;
-  object-fit: cover;
-}
-
-.login-home-link {
-  color: #333333;
-  font-size: .82rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.login-home-link:hover,
-.login-home-link:focus-visible { text-decoration: underline; }
 
 .login-main {
   display: grid;
@@ -316,10 +276,6 @@ td:first-child { min-width: 160px; font-weight: 700; }
 }
 
 @media (max-width: 420px) {
-  .login-header { padding: 8px 14px; }
-  .login-brand { gap: 7px; font-size: .88rem; }
-  .login-brand img { width: 36px; height: 36px; }
-  .login-home-link { font-size: .72rem; }
   .login-main { padding: 18px 12px; }
   .login-visual { min-height: 164px; padding: 20px; }
   .login-visual-copy > p:last-child { max-width: 205px; font-size: .82rem; }
