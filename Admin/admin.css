@@ -22,18 +22,20 @@ body {
 
 .admin-header {
   display: flex;
-  min-height: 64px;
+  height: 58px;
+  min-height: 58px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 12px max(24px, calc((100vw - 1380px) / 2));
+  padding: 0 48px;
+  border-bottom: 1px solid #b86b43;
   background: #d95f16;
 }
 
 .admin-header a { color: #27231d; text-decoration: none; font-weight: 700; }
 .admin-header button { border: 0; padding: 0; background: transparent; color: #27231d; font: inherit; font-weight: 700; cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #27231d; font-weight: 700; }
-.brand img { width: 40px; height: 40px; flex: 0 0 40px; border: 2px solid #b86b43; border-radius: 50%; background: #f2eedc; object-fit: cover; }
+.brand img { width: 42px; height: 42px; flex: 0 0 42px; border: 2px solid #b86b43; border-radius: 50%; background: #f2eedc; object-fit: cover; }
 .admin-header nav { display: flex; gap: 28px; }
 .brand span { color: #333333; font-size: 1rem; font-weight: 800; letter-spacing: .12em; }
 .admin-header nav a, .admin-header nav button {
@@ -134,9 +136,20 @@ td:first-child { min-width: 160px; font-weight: 700; }
   .editor { max-width: none; }
 }
 
+@media (max-width: 900px) {
+  .admin-header { padding: 0 20px; }
+  .admin-header nav { gap: 14px; }
+}
+
+@media (max-width: 680px) {
+  .admin-header { height: auto; padding: 8px 14px; }
+  .brand span { display: none; }
+  .brand img { width: 40px; height: 40px; flex-basis: 40px; }
+  .admin-header nav { gap: 10px; }
+  .admin-header nav a, .admin-header nav button { font-size: .72rem; }
+}
+
 @media (max-width: 620px) {
-  .admin-header { align-items: flex-start; flex-direction: column; gap: 10px; padding: 14px 18px; }
-  .admin-header nav { gap: 16px; }
   .dashboard { padding: 28px 14px 44px; }
   .records-heading { align-items: stretch; flex-direction: column; }
   .filters { flex-direction: column; }
