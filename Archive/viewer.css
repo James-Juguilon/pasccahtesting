@@ -364,7 +364,7 @@ body {
     min-width: 44px;
     min-height: 44px;
     z-index: 1;
-    pointer-events: none;
+    pointer-events: auto;
   }
 
   .model-hotspot.is-expanded {
