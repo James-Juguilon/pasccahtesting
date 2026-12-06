@@ -34,15 +34,21 @@ body {
 .admin-header button { border: 0; padding: 0; background: transparent; color: #27231d; font: inherit; font-weight: 700; cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #27231d; font-weight: 700; }
 .brand img { width: 40px; height: 40px; flex: 0 0 40px; border: 2px solid #b86b43; border-radius: 50%; background: #f2eedc; object-fit: cover; }
-.admin-header nav { display: flex; gap: 22px; }
+.admin-header nav { display: flex; gap: 28px; }
 .brand span { font-size: 1rem; font-weight: 800; letter-spacing: .12em; }
 .admin-header nav a, .admin-header nav button {
-  font-family: Arial, sans-serif;
-  font-size: 1rem;
+  color: #333333;
+  font-family: inherit;
+  font-size: .82rem;
   font-weight: 700;
+  text-decoration: none;
+  text-transform: uppercase;
 }
-.admin-header a:hover, .admin-header a:focus-visible { text-decoration: underline; }
-.admin-header button:hover { text-decoration: underline; }
+.admin-header nav a:hover, .admin-header nav button:hover { text-decoration: none; }
+.admin-header nav a:focus-visible, .admin-header nav button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
 
 .dashboard { max-width: 1440px; margin: 0 auto; padding: 38px 28px 64px; }
 .intro { max-width: 780px; margin-bottom: 26px; }
