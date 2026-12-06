@@ -35,7 +35,7 @@ body {
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #27231d; font-weight: 700; }
 .brand img { width: 40px; height: 40px; flex: 0 0 40px; border: 2px solid #b86b43; border-radius: 50%; background: #f2eedc; object-fit: cover; }
 .admin-header nav { display: flex; gap: 28px; }
-.brand span { font-size: 1rem; font-weight: 800; letter-spacing: .12em; }
+.brand span { color: #333333; font-size: 1rem; font-weight: 800; letter-spacing: .12em; }
 .admin-header nav a, .admin-header nav button {
   color: #333333;
   font-family: inherit;
