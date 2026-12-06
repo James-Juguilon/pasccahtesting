@@ -381,6 +381,12 @@ body {
     height: 44px;
     flex: 0 0 44px;
     place-items: center;
+    pointer-events: auto;
+  }
+
+  .model-hotspot > .hotspot-number,
+  .model-hotspot > .hotspot-symbol {
+    pointer-events: auto;
   }
 
 }

@@ -166,7 +166,9 @@ viewer.addEventListener('pointerdown', (event) => {
   }
   if (!event.isPrimary || event.button !== 0) return;
   if (event.composedPath().some((node) => (
-    node instanceof Element && node.matches('.ar-button, .model-loading, .hotspot-media, audio, video')
+    node instanceof Element && (
+      node.matches('.model-hotspot, .ar-button, .model-loading, .hotspot-media, audio, video')
+    )
   ))) return;
 
   hotspotPointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
