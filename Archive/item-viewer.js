@@ -62,10 +62,19 @@ modelViewer.addEventListener('load', () => {
 modelViewer.addEventListener('error', () => {
   loadingMessage.textContent = 'The 3D artifact could not be loaded.';
 });
+function updateFullscreenButton() {
+  fullscreenButton.textContent = document.fullscreenElement === modelViewer.parentElement
+    ? 'Exit Fullscreen'
+    : 'Toggle Fullscreen';
+}
+
+document.addEventListener('fullscreenchange', updateFullscreenButton);
+updateFullscreenButton();
+
 fullscreenButton.addEventListener('click', async () => {
   try {
-    if (!document.fullscreenElement) await modelViewer.parentElement.requestFullscreen();
-    else await document.exitFullscreen();
+    if (document.fullscreenElement === modelViewer.parentElement) await document.exitFullscreen();
+    else await modelViewer.parentElement.requestFullscreen();
   } catch (error) {
     console.error('Unable to toggle fullscreen mode:', error);
   }
