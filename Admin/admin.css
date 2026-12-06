@@ -31,10 +31,12 @@ body {
 }
 
 .admin-header a { color: #27231d; text-decoration: none; font-weight: 700; }
-.brand { letter-spacing: .12em; }
+.admin-header button { border: 0; padding: 0; background: transparent; color: #27231d; font: inherit; font-weight: 700; cursor: pointer; }
+.brand { color: #27231d; font-weight: 700; letter-spacing: .12em; }
 .brand span { margin-left: 12px; font-size: .85rem; letter-spacing: normal; }
 .admin-header nav { display: flex; gap: 22px; }
 .admin-header a:hover, .admin-header a:focus-visible { text-decoration: underline; }
+.admin-header button:hover { text-decoration: underline; }
 
 .dashboard { max-width: 1440px; margin: 0 auto; padding: 38px 28px 64px; }
 .intro { max-width: 780px; margin-bottom: 26px; }

@@ -260,6 +260,7 @@
         }
       });
       root.addEventListener('hotspot-visibility', (event) => {
+        root.toggleAttribute('data-visible', Boolean(event.detail.visible));
         if (event.detail.visible) return;
         button.classList.remove('is-expanded');
         button.setAttribute('aria-expanded', 'false');

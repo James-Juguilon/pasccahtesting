@@ -67,6 +67,7 @@ async function refreshViewerContent() {
     if (record.modelPath) {
       modelViewer.src = window.PasccahContent.modelSource(record.modelPath, '../../../');
       modelViewer.alt = `3D model of ${record.name}`;
+      syncHotspotVisibility();
     }
   } catch (error) {
     console.error('Unable to load archive item:', error);
@@ -146,6 +147,16 @@ function findHotspotAtPoint(x, y) {
   }, { hotspot: null, distance: Infinity }).hotspot;
 }
 
+function syncHotspotVisibility() {
+  window.requestAnimationFrame(() => {
+    if (!viewer.loaded) return;
+    viewer.querySelectorAll('.model-hotspot').forEach((hotspot) => {
+      const state = viewer.queryHotspot(hotspot.slot);
+      hotspot.toggleAttribute('data-visible', Boolean(state?.facingCamera));
+    });
+  });
+}
+
 let hotspotPointerStart = null;
 viewer.addEventListener('pointerdown', (event) => {
   if (!window.matchMedia('(max-width: 768px)').matches) return;
@@ -184,6 +195,7 @@ viewer.addEventListener('pointercancel', () => {
 viewer.querySelectorAll('.model-hotspot').forEach((hotspot) => {
   hotspot.setAttribute('aria-expanded', 'false');
   hotspot.addEventListener('hotspot-visibility', (event) => {
+    hotspot.toggleAttribute('data-visible', Boolean(event.detail.visible));
     if (event.detail.visible) return;
     hotspot.classList.remove('is-expanded');
     hotspot.setAttribute('aria-expanded', 'false');
